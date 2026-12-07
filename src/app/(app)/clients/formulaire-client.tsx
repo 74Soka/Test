@@ -305,6 +305,25 @@ export function FormulaireClient({
       </Carte>
 
       <Carte>
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="consentementSms"
+            checked={donnees.consentementSms ?? false}
+            onChange={(e) => maj({ consentementSms: e.target.checked })}
+            className="mt-1 size-6 shrink-0 accent-marque-700"
+          />
+          <span>
+            <span className="block font-medium">Accepte de recevoir nos SMS</span>
+            <span className="block text-sm text-stone-600">
+              À cocher seulement si le client vous a donné son accord (panier de la semaine, offres ; STOP pour se
+              désinscrire).
+            </span>
+          </span>
+        </label>
+      </Carte>
+
+      <Carte>
         <fieldset>
           <legend className="mb-1 text-lg font-bold">Secteur</legend>
           {infoSecteur && <p className="mb-2 text-sm text-sky-800">{infoSecteur}</p>}

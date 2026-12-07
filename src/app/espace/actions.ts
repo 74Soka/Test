@@ -173,6 +173,8 @@ const schemaInscription = z.object({
   notesLivraison: z.string().trim().max(500, "500 caractères au plus."),
   parrain: z.string().trim().max(100),
   connuPar: z.string().trim().max(100).default(""),
+  /** Case « J'accepte de recevoir par SMS… » (non cochée par défaut) */
+  consentementSms: z.boolean().default(false),
 });
 
 export type DemandeInscription = z.input<typeof schemaInscription>;
@@ -226,6 +228,10 @@ export async function envoyerMonInscription(demande: DemandeInscription): Promis
   if (d.connuPar) {
     const { error: e2 } = await supabase.rpc("preciser_connu_par", { p_texte: d.connuPar });
     if (e2) console.error("Comment nous avez-vous connu :", e2.message);
+  }
+  if (d.consentementSms) {
+    const { error: e3 } = await supabase.rpc("noter_consentement_sms", { p_accord: true, p_source: "inscription" });
+    if (e3) console.error("Accord SMS :", e3.message);
   }
   await notifierEquipe("inscription", utilisateur.id);
   await envoyerAlerte({
@@ -285,6 +291,7 @@ export async function envoyerInscriptionSansScript(formulaire: FormData): Promis
     notesLivraison: texte("notesLivraison"),
     parrain: texte("parrain"),
     connuPar: choixConnu === "Autre" ? texte("connuPar") : choixConnu,
+    consentementSms: formulaire.get("consentementSms") === "on",
   });
   if (!r.ok) {
     const detail = r.champs ? Object.values(r.champs)[0] : null;
@@ -370,5 +377,15 @@ export async function donnerMonAvis(donnees: z.input<typeof schemaAvis>): Promis
     repondreA: utilisateur.email ?? undefined,
   });
   revalidatePath("/espace", "layout");
+  return { ok: true };
+}
+
+/** Mon compte : le client donne ou retire son accord pour recevoir les SMS. */
+export async function changerMonConsentementSms(accord: boolean): Promise<Resultat> {
+  await exigerClient();
+  const supabase = await clientSupabase();
+  const { error } = await supabase.rpc("noter_consentement_sms", { p_accord: accord === true, p_source: "espace_client" });
+  if (error) return { ok: false, erreur: messageErreur(error) };
+  revalidatePath("/espace/compte");
   return { ok: true };
 }

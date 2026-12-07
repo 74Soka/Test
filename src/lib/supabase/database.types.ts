@@ -198,6 +198,9 @@ export type Database = {
           code_insee: string | null
           code_parrainage: string | null
           code_postal: string
+          consentement_sms: boolean
+          consentement_sms_le: string | null
+          consentement_sms_source: string | null
           commune: string
           complement_adresse: string | null
           created_at: string
@@ -221,6 +224,9 @@ export type Database = {
           code_insee?: string | null
           code_parrainage?: string | null
           code_postal: string
+          consentement_sms?: boolean
+          consentement_sms_le?: string | null
+          consentement_sms_source?: string | null
           commune: string
           complement_adresse?: string | null
           created_at?: string
@@ -246,6 +252,9 @@ export type Database = {
           code_insee?: string | null
           code_parrainage?: string | null
           code_postal?: string
+          consentement_sms?: boolean
+          consentement_sms_le?: string | null
+          consentement_sms_source?: string | null
           commune?: string
           complement_adresse?: string | null
           created_at?: string
@@ -1337,6 +1346,10 @@ export type Database = {
         Returns: undefined
       }
       fidelite_publique: { Args: never; Returns: Json }
+      noter_consentement_sms: {
+        Args: { p_accord: boolean; p_source?: string }
+        Returns: undefined
+      }
       marquer_livraison_paiements: {
         Args: {
           p_cheque_centimes?: number

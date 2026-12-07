@@ -193,6 +193,20 @@ export default async function PageClient({ params }: PageProps<"/clients/[id]">)
               </dd>
             </div>
             <div>
+              <dt className="text-sm text-stone-600">SMS</dt>
+              <dd>
+                {client.consentement_sms
+                  ? `✓ Accepte nos SMS${client.consentement_sms_le ? ` depuis le ${new Date(client.consentement_sms_le).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : ""} (${
+                      client.consentement_sms_source === "inscription"
+                        ? "à son inscription"
+                        : client.consentement_sms_source === "espace_client"
+                          ? "dans son espace client"
+                          : "noté par l'équipe"
+                    })`
+                  : "Pas d'accord pour les SMS"}
+              </dd>
+            </div>
+            <div>
               <dt className="text-sm text-stone-600">Compte en ligne</dt>
               <dd>
                 {compteEnLigne

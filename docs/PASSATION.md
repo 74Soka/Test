@@ -268,6 +268,11 @@ l'application.
   secteur d'une fiche déplace ses commandes à livrer (d'aujourd'hui ou plus tard, secteur habituel) au jour du nouveau
   secteur, même semaine, jamais dans le passé ; une livraison « autre secteur cette fois » garde son jour (et redevient
   habituelle si c'est le nouveau secteur). Changer seulement la date d'une commande reste libre. Message dans la fiche.
+- [x] **Accord pour les SMS** (`20261210000000_consentement_sms.sql`, appliquée ; demandé par Brevo) : case non cochée
+  par défaut sur « Bienvenue » (inscription), dans Mon compte (donner / retirer) et dans la fiche client (équipe).
+  `clients.consentement_sms`, `_le` (date) et `_source` (inscription, espace_client, equipe) ; accord donné avant la
+  liaison du compte gardé dans `prive.consentements_sms_comptes` puis reporté sur la fiche. Le 7 décembre 2026, le
+  propriétaire a déclaré l'accord de tous ses clients : 118 fiches actives avec téléphone notées « equipe ».
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

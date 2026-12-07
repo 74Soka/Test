@@ -108,7 +108,7 @@ export async function lireMaFiche(clientId: string) {
   return verifierOuNull(
     await supabase
       .from("clients")
-      .select("id, nom, prenom, email, telephone, adresse, complement_adresse, code_postal, commune, notes_livraison, code_parrainage")
+      .select("id, nom, prenom, email, telephone, adresse, complement_adresse, code_postal, commune, notes_livraison, code_parrainage, consentement_sms, consentement_sms_le")
       .eq("id", clientId)
       .maybeSingle(),
   );

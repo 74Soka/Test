@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTE_CONSENTEMENT_SMS } from "@/lib/domaine/consentement";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
@@ -222,6 +223,19 @@ export function FormulaireBienvenue({
             onChange={(e) => maj({ connuPar: e.target.value })}
           />
         )}
+      </Carte>
+
+      <Carte>
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="consentementSms"
+            checked={d.consentementSms ?? false}
+            onChange={(e) => maj({ consentementSms: e.target.checked })}
+            className="mt-1 size-6 shrink-0 accent-marque-700"
+          />
+          <span className="text-stone-800">{TEXTE_CONSENTEMENT_SMS}</span>
+        </label>
       </Carte>
 
       <Bouton type="submit" taille="grand" className="w-full" disabled={enCours}>

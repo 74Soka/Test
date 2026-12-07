@@ -150,6 +150,10 @@ test("un nouveau client s'inscrit, l'équipe valide, il commande (œufs de fille
   await expect(page.getByText("Code invalide, veuillez réessayer.")).toHaveCount(0);
   await expect(page.getByText("✓ Code valide")).toBeVisible();
   await page.getByLabel("Comment nous avez-vous connu ? (facultatif)").selectOption("Au marché");
+  // Accord pour les SMS : case non cochée par défaut, cochée par Noé
+  const accordSms = page.getByRole("checkbox", { name: /J'accepte de recevoir par SMS/ });
+  await expect(accordSms).not.toBeChecked();
+  await accordSms.check();
   await capture(page.getByLabel("Code de parrainage (facultatif)").locator("xpath=ancestor::section[1]"), "1-inscription-code-parrainage");
   await page.getByRole("button", { name: "Envoyer mon inscription" }).click();
   await page.waitForURL("**/espace");
@@ -199,6 +203,9 @@ test("un nouveau client s'inscrit, l'équipe valide, il commande (œufs de fille
   await page.goto("/clients");
   await expect(page.getByRole("link", { name: /Noé Nouveau/ }).getByRole("img", { name: "relié à une inscription" })).toBeVisible();
   await capture(page.getByRole("link", { name: /Noé Nouveau/ }), "2b-liste-clients-relie");
+  // Son accord pour les SMS est sur sa fiche, avec son origine
+  await page.getByRole("link", { name: /Noé Nouveau/ }).click();
+  await expect(page.getByText(/✓ Accepte nos SMS depuis le .+ \(à son inscription\)/)).toBeVisible();
   await deconnexionEquipe(page);
 
   // Le client commande : ses œufs de filleul s'ajoutent tout seuls

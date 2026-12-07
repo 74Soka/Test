@@ -36,6 +36,7 @@ export default async function PageModifierClient({ params }: PageProps<"/clients
           },
           complementAdresse: client.complement_adresse ?? "",
           notesLivraison: client.notes_livraison ?? "",
+          consentementSms: client.consentement_sms,
           secteurId: client.secteur_id,
           parrainId: client.parrain_id,
           dateInscription: client.date_inscription,

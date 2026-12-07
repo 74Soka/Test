@@ -9,6 +9,7 @@ import { Bouton, Carte, EnTetePage, LienBouton, TitreSection } from "@/component
 import { clePubliqueVapid } from "@/lib/notifications";
 import { ActivationNotifications } from "../notifications";
 import { FormulaireCoordonnees } from "./formulaire-coordonnees";
+import { ConsentementSms } from "./consentement-sms";
 import { MonSolde } from "./mon-solde";
 
 export const metadata: Metadata = { title: "Mon compte" };
@@ -54,6 +55,11 @@ export default async function PageCompte() {
         </Carte>
 
         <ActivationNotifications clePublique={clePublique} variante="compte" />
+
+        <Carte aria-label="SMS">
+          <TitreSection>SMS</TitreSection>
+          <ConsentementSms accord={fiche?.consentement_sms ?? false} le={fiche?.consentement_sms_le ?? null} />
+        </Carte>
 
         <Carte className="space-y-2">
           <LienBouton href="/nouveau-mot-de-passe" variante="secondaire" className="w-full">

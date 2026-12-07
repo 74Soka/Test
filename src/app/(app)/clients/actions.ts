@@ -56,6 +56,8 @@ const schemaClient = z.object({
   secteurId: z.uuid("Choisissez un secteur."),
   parrainId: z.uuid().nullable(),
   dateInscription: z.string().refine(estDateIso, "Date invalide."),
+  /** Accord pour recevoir les SMS (date et origine posées par la base) */
+  consentementSms: z.boolean().optional(),
 });
 
 export type DonneesClient = z.input<typeof schemaClient>;
@@ -105,6 +107,7 @@ export async function enregistrerClient(donnees: DonneesClient, id?: string): Pr
     secteur_id: d.secteurId,
     parrain_id: d.parrainId,
     date_inscription: d.dateInscription,
+    ...(d.consentementSms === undefined ? {} : { consentement_sms: d.consentementSms }),
   };
 
   const supabase = await clientSupabase();
