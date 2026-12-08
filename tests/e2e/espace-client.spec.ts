@@ -154,6 +154,7 @@ test("un nouveau client s'inscrit, l'équipe valide, il commande (œufs de fille
   const accordSms = page.getByRole("checkbox", { name: /J'accepte de recevoir par SMS/ });
   await expect(accordSms).not.toBeChecked();
   await accordSms.check();
+  await capture(accordSms.locator("xpath=ancestor::section[1]"), "1b-inscription-accord-sms");
   await capture(page.getByLabel("Code de parrainage (facultatif)").locator("xpath=ancestor::section[1]"), "1-inscription-code-parrainage");
   await page.getByRole("button", { name: "Envoyer mon inscription" }).click();
   await page.waitForURL("**/espace");
