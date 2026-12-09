@@ -84,12 +84,12 @@ export default async function PagePaniers() {
           )}
         </div>
         <div className="flex flex-wrap gap-3">
-          <a href={`tel:${TELEPHONE_COMMANDES.international}`} className={`${classesBouton} flex-1 bg-peche-600 text-white`}>
+          <a href={`tel:${TELEPHONE_COMMANDES.international}`} className={`${classesBouton} flex-1 whitespace-nowrap bg-peche-600 text-white`}>
             📞 Appeler
           </a>
           <a
             href={`sms:${TELEPHONE_COMMANDES.international}`}
-            className={`${classesBouton} flex-1 bg-[#fff] text-[#35037a]`}
+            className={`${classesBouton} flex-1 whitespace-nowrap bg-[#fff] text-[#35037a]`}
           >
             💬 Envoyer un SMS
           </a>
@@ -201,6 +201,9 @@ export default async function PagePaniers() {
         </p>
         <Link href="/espace" className={`${classesBouton} bg-feuille-700 text-base text-white`}>
           Déjà client ? Mon espace client ›
+        </Link>
+        <Link href="/confidentialite" className="text-sm text-stone-600 underline">
+          Politique de confidentialité
         </Link>
       </footer>
     </main>

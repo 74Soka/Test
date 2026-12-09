@@ -284,12 +284,17 @@ l'application.
       reste sur Netlify, offre payante si besoin, pas de VPS) : DNS vers Netlify, `SITE_URL`, *Site URL* et *Redirect URLs* dans
       Supabase ; puis **Brevo** (domaine authentifié, SMTP dans Supabase, clé API dans Netlify) et ouverture des
       inscriptions (*Allow new users to sign up*). Pas à pas dans le README, « Mise en service de l'espace client ».
-- [ ] **Mentions légales et politique de confidentialité** : à ajouter quand il donnera raison sociale, statut,
-      SIRET, adresse.
+- [ ] **Mentions légales et politique de confidentialité** : la politique de confidentialité publique existe
+      (`/confidentialite`, liée depuis `/paniers`, `/parrainage`, `/connexion` ; exigée par Google Play). À compléter
+      (et mentions légales à créer) quand il donnera raison sociale, statut, SIRET, adresse, e-mail de contact.
 - [ ] **Badge Netlify** : conseillé de passer à l'offre payante de Netlify (retirer le badge par du code serait
       contraire à leurs conditions).
 - [ ] **Stores** : Google Play (TWA) puis App Store (Capacitor + compilation dans le nuage), une fois le badge retiré
-      et le compte développeur créé (D-U-N-S si société).
+      et le compte développeur créé (D-U-N-S si société). Côté site, c'est prêt : manifeste avec `id`/`scope`/
+      `categories`, `/.well-known` laissé passer par `src/proxy.ts`. Paquet Android prévu : `fr.fraisetfrancais.app`
+      (PWABuilder). Reste à créer `public/.well-known/assetlinks.json` avec les **deux** empreintes SHA-256 (clé
+      d'envoi de PWABuilder + clé de signature d'applications Google Play) quand il les enverra. Captures 1080×1920
+      et bannière 1024×500 fournies dans la conversation (non versionnées).
 - [ ] Clé **OpenRouteService** (`ORS_API_KEY`) à mettre dans Netlify si ce n'est pas fait (sinon tournées à vol
       d'oiseau).
 - [ ] Sécurité Supabase : activer la protection contre les mots de passe divulgués si l'offre le permet.
