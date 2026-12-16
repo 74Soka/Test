@@ -198,6 +198,9 @@ export default async function PageParrainage() {
             {TELEPHONE_COMMANDES.affiche}
           </a>
         </p>
+        <Link href="/confidentialite" className="text-sm text-stone-600 underline">
+          Politique de confidentialité
+        </Link>
       </footer>
     </main>
   );

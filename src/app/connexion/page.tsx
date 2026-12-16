@@ -40,6 +40,11 @@ export default async function PageConnexion({ searchParams }: PageProps<"/connex
               Créer mon compte client
             </Link>
           </p>
+          <p>
+            <Link href="/confidentialite" className="underline">
+              Politique de confidentialité
+            </Link>
+          </p>
         </>
       }
     >

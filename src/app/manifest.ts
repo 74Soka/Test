@@ -2,11 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "Frais et Français",
     short_name: "Frais&Français",
     description: "Paniers de fruits et légumes frais livrés le week-end dans le Var",
     lang: "fr",
     start_url: "/",
+    scope: "/",
+    categories: ["food", "shopping"],
     display: "standalone",
     orientation: "portrait",
     background_color: "#faf6fe",
