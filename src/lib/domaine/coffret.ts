@@ -47,5 +47,6 @@ export function extraireCoffrets(notes: string): {
 
 /** Note complète : la ligne des coffrets, puis le message du client. */
 export function notesAvecCoffrets(reste: string, choix: string[][]): string {
-  return [ligneCoffrets(choix), reste.trim()].filter(Boolean).join("\n");
+  const remplis = choix.map((c) => c.filter(Boolean)).filter((c) => c.length > 0);
+  return [ligneCoffrets(remplis), reste.trim()].filter(Boolean).join("\n");
 }

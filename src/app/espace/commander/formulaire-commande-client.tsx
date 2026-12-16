@@ -1,39 +1,18 @@
 "use client";
 
-import {
-  extraireCoffrets,
-  notesAvecCoffrets,
-  parfumsDisponibles,
-  piecesCoffret,
-} from "@/lib/domaine/coffret";
+import { extraireCoffrets, notesAvecCoffrets, parfumsDisponibles, piecesCoffret } from "@/lib/domaine/coffret";
 import { VignetteProduit } from "@/components/vignette-produit";
+import { ChoixCoffrets } from "@/components/choix-coffrets";
 import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { commanderEnLigne } from "../actions";
 import { Compteur } from "@/components/compteur";
-import {
-  Bouton,
-  Carte,
-  MessageErreur,
-  Selection,
-  TitreSection,
-  ZoneTexte,
-  cx,
-} from "@/components/ui";
+import { Bouton, Carte, MessageErreur, TitreSection, ZoneTexte, cx } from "@/components/ui";
 import { formaterPrix } from "@/lib/domaine/argent";
 import { manquePourCommander } from "@/lib/domaine/commandes";
-import {
-  niveauSuffisant,
-  pluriel,
-  soldeDisponible,
-  type Niveau,
-} from "@/lib/domaine/fidelite";
-import type {
-  ArticleCatalogue,
-  CommandeClient,
-  RecompenseProposeeClient,
-} from "@/lib/espace-client";
+import { niveauSuffisant, pluriel, soldeDisponible, type Niveau } from "@/lib/domaine/fidelite";
+import type { ArticleCatalogue, CommandeClient, RecompenseProposeeClient } from "@/lib/espace-client";
 import { NomProduit } from "@/components/produit";
 import { DetailARegler } from "@/components/a-regler";
 
@@ -66,94 +45,57 @@ export function FormulaireCommandeClient({
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [quantites, setQuantites] = useState<Record<string, number>>(() =>
-    Object.fromEntries(
-      (commande?.lignes ?? []).flatMap((l) =>
-        l.article_id ? [[l.article_id, l.quantite]] : [],
-      ),
-    ),
+    Object.fromEntries((commande?.lignes ?? []).flatMap((l) => (l.article_id ? [[l.article_id, l.quantite]] : []))),
   );
   // La note garde le message du client ; le choix des coffrets y est ajouté en tête
-  const [notes, setNotes] = useState(
-    () => extraireCoffrets(commande?.notes ?? "").reste,
-  );
-  const [coffrets, setCoffrets] = useState<string[][]>(
-    () => extraireCoffrets(commande?.notes ?? "").choix,
-  );
+  const [notes, setNotes] = useState(() => extraireCoffrets(commande?.notes ?? "").reste);
+  const [coffrets, setCoffrets] = useState<string[][]>(() => extraireCoffrets(commande?.notes ?? "").choix);
 
   // Récompenses déjà sur la commande : celles payées en tampons peuvent être retirées
-  const enregistrees = (commande?.recompenses ?? []).filter(
-    (r) => r.type === "tampons",
-  );
-  const cadeauxParrainage = (commande?.recompenses ?? []).filter(
-    (r) => r.type !== "tampons",
-  );
-  const [gardees, setGardees] = useState<string[]>(() =>
-    enregistrees.map((r) => r.id),
-  );
+  const enregistrees = (commande?.recompenses ?? []).filter((r) => r.type === "tampons");
+  const cadeauxParrainage = (commande?.recompenses ?? []).filter((r) => r.type !== "tampons");
+  const [gardees, setGardees] = useState<string[]>(() => enregistrees.map((r) => r.id));
   const [nouvelles, setNouvelles] = useState<Nouvelle[]>([]);
   const [choix, setChoix] = useState<Nouvelle | null>(null);
   const prochaineCle = useRef(0);
 
   const paniers = articles.filter((a) => a.categorie === "panier");
-  const supplements = enAvantDabord(
-    articles.filter((a) => a.categorie === "supplement"),
-  );
-  const prixParId = useMemo(
-    () => new Map(articles.map((a) => [a.id, a])),
-    [articles],
-  );
+  const supplements = enAvantDabord(articles.filter((a) => a.categorie === "supplement"));
+  const prixParId = useMemo(() => new Map(articles.map((a) => [a.id, a])), [articles]);
 
   // Une ligne existante dont l'article a été retiré du catalogue reste affichée
   const lignesRetirees = (commande?.lignes ?? []).flatMap((l) =>
-    l.article_id && !prixParId.has(l.article_id)
-      ? [{ ...l, article_id: l.article_id }]
-      : [],
+    l.article_id && !prixParId.has(l.article_id) ? [{ ...l, article_id: l.article_id }] : [],
   );
   // Suppléments ajoutés par l'équipe (nom et prix saisis à la main) : gardés tels quels
   const libres = (commande?.lignes ?? []).filter((l) => !l.article_id);
 
   const total =
     articles.reduce((t, a) => t + (quantites[a.id] ?? 0) * a.prix_centimes, 0) +
-    lignesRetirees.reduce(
-      (t, l) => t + (quantites[l.article_id] ?? 0) * l.prix_unitaire_centimes,
-      0,
-    ) +
+    lignesRetirees.reduce((t, l) => t + (quantites[l.article_id] ?? 0) * l.prix_unitaire_centimes, 0) +
     libres.reduce((t, l) => t + l.quantite * l.prix_unitaire_centimes, 0);
   const aUnPanier =
     paniers.some((p) => (quantites[p.id] ?? 0) > 0) ||
-    nouvelles.some(
-      (n) =>
-        n.recompense.article_id &&
-        prixParId.get(n.recompense.article_id)?.categorie === "panier",
-    ) ||
-    enregistrees.some(
-      (r) =>
-        gardees.includes(r.id) &&
-        r.cadeaux.some((c) => c.categorie === "panier"),
-    );
+    nouvelles.some((n) => n.recompense.article_id && prixParId.get(n.recompense.article_id)?.categorie === "panier") ||
+    enregistrees.some((r) => gardees.includes(r.id) && r.cadeaux.some((c) => c.categorie === "panier"));
   // Coffrets commandés : un choix de parfums par coffret
   const parfums = parfumsDisponibles(supplements.map((s) => s.nom));
   const coffretsCommandes = supplements.flatMap((s) => {
     const pieces = piecesCoffret(s.nom);
-    return pieces
-      ? Array.from({ length: quantites[s.id] ?? 0 }, () => pieces)
-      : [];
+    return pieces ? Array.from({ length: quantites[s.id] ?? 0 }, () => pieces) : [];
   });
   const choixCoffrets = coffretsCommandes.map((pieces, i) =>
     Array.from({ length: pieces }, (_, j) => coffrets[i]?.[j] ?? ""),
   );
   const coffretIncomplet = choixCoffrets.some((c) => c.some((p) => !p));
   const manque =
-    manquePourCommander(aUnPanier, total) ??
-    (coffretIncomplet ? "Choisissez les confitures de votre coffret." : null);
+    manquePourCommander(aUnPanier, total) ?? (coffretIncomplet ? "Choisissez les confitures de votre coffret." : null);
 
   const disponible = soldeDisponible(
     solde,
     enregistrees.map((r) => ({ id: r.id, cout_tampons: r.cout_tampons })),
     [
-      ...enregistrees
-        .filter((r) => gardees.includes(r.id))
-        .map((r) => ({ id: r.id, cout_tampons: r.cout_tampons })),
+      ...enregistrees.filter((r) => gardees.includes(r.id)).map((r) => ({ id: r.id, cout_tampons: r.cout_tampons })),
       ...nouvelles.map((n) => ({ cout_tampons: n.recompense.cout_tampons })),
     ],
   );
@@ -184,9 +126,7 @@ export function FormulaireCommandeClient({
         gardees,
         nouvelles: nouvelles.map((n) => ({
           recompense_id: n.recompense.id,
-          articles: Object.entries(n.articles).map(
-            ([article_id, quantite]) => ({ article_id, quantite }),
-          ),
+          articles: Object.entries(n.articles).map(([article_id, quantite]) => ({ article_id, quantite })),
         })),
         notes: notesAvecCoffrets(notes, choixCoffrets),
       });
@@ -213,15 +153,9 @@ export function FormulaireCommandeClient({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-lg font-bold">{p.nom}</p>
-                  <p className="text-stone-600">
-                    {formaterPrix(p.prix_centimes)}
-                  </p>
+                  <p className="text-stone-600">{formaterPrix(p.prix_centimes)}</p>
                 </div>
-                <Compteur
-                  libelle={p.nom}
-                  valeur={quantites[p.id] ?? 0}
-                  onChange={(v) => maj(p.id, v)}
-                />
+                <Compteur libelle={p.nom} valeur={quantites[p.id] ?? 0} onChange={(v) => maj(p.id, v)} />
               </div>
               {contenus[p.id] && (
                 <p className="rounded-2xl bg-feuille-50 px-3 py-2 text-sm whitespace-pre-line text-feuille-900">
@@ -240,54 +174,38 @@ export function FormulaireCommandeClient({
             {supplements.map((s) => (
               <li
                 key={s.id}
-                className={cx(
-                  "grid grid-cols-[1fr_auto] items-center gap-3 py-2",
-                  s.mis_en_avant && CLASSES_EN_AVANT,
-                )}
+                className={cx("grid grid-cols-[1fr_auto] items-center gap-3 py-2", s.mis_en_avant && CLASSES_EN_AVANT)}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <VignetteProduit image={s.image} nom={s.nom} />
                   <div className="min-w-0">
                     <p className="font-semibold">{s.nom}</p>
-                    <p className="text-sm text-stone-600">
-                      {formaterPrix(s.prix_centimes)}
-                    </p>
+                    <p className="text-sm text-stone-600">{formaterPrix(s.prix_centimes)}</p>
                   </div>
                 </div>
-                <Compteur
-                  libelle={s.nom}
-                  valeur={quantites[s.id] ?? 0}
-                  onChange={(v) => maj(s.id, v)}
-                />
-                {piecesCoffret(s.nom) &&
-                  (quantites[s.id] ?? 0) > 0 &&
-                  parfums.length > 0 && (
-                    <ChoixCoffrets
-                      choix={choixCoffrets}
-                      parfums={parfums}
-                      onChange={(i, j, parfum) =>
-                        setCoffrets(() => {
-                          const copie = choixCoffrets.map((c) => [...c]);
-                          copie[i][j] = parfum;
-                          return copie;
-                        })
-                      }
-                    />
-                  )}
+                <Compteur libelle={s.nom} valeur={quantites[s.id] ?? 0} onChange={(v) => maj(s.id, v)} />
+                {piecesCoffret(s.nom) && (quantites[s.id] ?? 0) > 0 && parfums.length > 0 && (
+                  <ChoixCoffrets
+                    choix={choixCoffrets}
+                    parfums={parfums}
+                    onChange={(i, j, parfum) =>
+                      setCoffrets(() => {
+                        const copie = choixCoffrets.map((c) => [...c]);
+                        copie[i][j] = parfum;
+                        return copie;
+                      })
+                    }
+                  />
+                )}
               </li>
             ))}
             {lignesRetirees.map((l) => (
-              <li
-                key={l.article_id}
-                className="flex items-center justify-between gap-3 py-2"
-              >
+              <li key={l.article_id} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <p className="font-semibold">
                     <NomProduit nom={l.libelle} />
                   </p>
-                  <p className="text-sm text-stone-500">
-                    Plus proposé : vous pouvez seulement le retirer
-                  </p>
+                  <p className="text-sm text-stone-500">Plus proposé : vous pouvez seulement le retirer</p>
                 </div>
                 <Compteur
                   libelle={l.libelle}
@@ -298,17 +216,13 @@ export function FormulaireCommandeClient({
               </li>
             ))}
             {libres.map((l, i) => (
-              <li
-                key={`libre-${i}`}
-                className="flex items-center justify-between gap-3 py-2"
-              >
+              <li key={`libre-${i}`} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {l.quantite} × {l.libelle}
                   </p>
                   <p className="text-sm text-stone-600">
-                    {formaterPrix(l.quantite * l.prix_unitaire_centimes)} ·
-                    ajouté par notre équipe
+                    {formaterPrix(l.quantite * l.prix_unitaire_centimes)} · ajouté par notre équipe
                   </p>
                 </div>
               </li>
@@ -324,12 +238,8 @@ export function FormulaireCommandeClient({
         </p>
         <ul className="space-y-2">
           {cadeauxParrainage.map((r) => (
-            <li
-              key={r.id}
-              className="rounded-xl bg-peche-50 px-3 py-2 text-peche-900 ring-1 ring-peche-600/30"
-            >
-              🎁 {r.nom} :{" "}
-              {r.cadeaux.map((c) => `${c.quantite} × ${c.libelle}`).join(", ")}
+            <li key={r.id} className="rounded-xl bg-peche-50 px-3 py-2 text-peche-900 ring-1 ring-peche-600/30">
+              🎁 {r.nom} : {r.cadeaux.map((c) => `${c.quantite} × ${c.libelle}`).join(", ")}
             </li>
           ))}
           {enregistrees.map((r) => {
@@ -339,25 +249,16 @@ export function FormulaireCommandeClient({
                 key={r.id}
                 className={cx(
                   "flex items-center justify-between gap-2 rounded-xl px-3 py-2 ring-1",
-                  gardee
-                    ? "bg-peche-50 ring-peche-600/30"
-                    : "bg-stone-50 text-stone-500 line-through ring-stone-200",
+                  gardee ? "bg-peche-50 ring-peche-600/30" : "bg-stone-50 text-stone-500 line-through ring-stone-200",
                 )}
               >
                 <span>
-                  🎁 {r.nom} :{" "}
-                  {r.cadeaux
-                    .map((c) => `${c.quantite} × ${c.libelle}`)
-                    .join(", ")}
+                  🎁 {r.nom} : {r.cadeaux.map((c) => `${c.quantite} × ${c.libelle}`).join(", ")}
                 </span>
                 <Bouton
                   variante="secondaire"
                   taille="petit"
-                  onClick={() =>
-                    setGardees((g) =>
-                      gardee ? g.filter((x) => x !== r.id) : [...g, r.id],
-                    )
-                  }
+                  onClick={() => setGardees((g) => (gardee ? g.filter((x) => x !== r.id) : [...g, r.id]))}
                 >
                   {gardee ? "Retirer" : "Garder"}
                 </Bouton>
@@ -378,9 +279,7 @@ export function FormulaireCommandeClient({
               <Bouton
                 variante="secondaire"
                 taille="petit"
-                onClick={() =>
-                  setNouvelles((liste) => liste.filter((x) => x.cle !== n.cle))
-                }
+                onClick={() => setNouvelles((liste) => liste.filter((x) => x.cle !== n.cle))}
               >
                 Retirer
               </Bouton>
@@ -404,10 +303,7 @@ export function FormulaireCommandeClient({
               const accessible = niveauSuffisant(niveau, r.niveau);
               const assez = r.cout_tampons <= disponible;
               return (
-                <div
-                  key={r.id}
-                  className="flex items-center justify-between gap-3"
-                >
+                <div key={r.id} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{r.nom}</p>
                     <p className="text-sm text-stone-600">
@@ -446,24 +342,10 @@ export function FormulaireCommandeClient({
       </Carte>
 
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-stone-200">
-        <DetailARegler
-          total={total}
-          solde={soldeCompte}
-          libelleTotal="Ma commande"
-          className="mb-2 text-lg"
-        />
+        <DetailARegler total={total} solde={soldeCompte} libelleTotal="Ma commande" className="mb-2 text-lg" />
         {manque && <p className="mb-2 text-sm text-amber-800">{manque}</p>}
-        <Bouton
-          taille="grand"
-          className="w-full"
-          disabled={enCours || Boolean(manque)}
-          onClick={valider}
-        >
-          {enCours
-            ? "Envoi…"
-            : commande
-              ? "Enregistrer les modifications"
-              : "Valider ma commande"}
+        <Bouton taille="grand" className="w-full" disabled={enCours || Boolean(manque)} onClick={valider}>
+          {enCours ? "Envoi…" : commande ? "Enregistrer les modifications" : "Valider ma commande"}
         </Bouton>
       </div>
     </div>
@@ -491,20 +373,12 @@ function ChoixSupplements({
       aria-label="Choix des cadeaux"
     >
       <p className="font-semibold">
-        {nouvelle.recompense.nom} : choisissez {pluriel(voulu, "supplément")} (
-        {choisis}/{voulu})
+        {nouvelle.recompense.nom} : choisissez {pluriel(voulu, "supplément")} ({choisis}/{voulu})
       </p>
-      {nouvelle.recompense.description && (
-        <p className="text-sm text-stone-600">
-          {nouvelle.recompense.description}
-        </p>
-      )}
+      {nouvelle.recompense.description && <p className="text-sm text-stone-600">{nouvelle.recompense.description}</p>}
       <ul className="divide-y divide-stone-200">
         {supplements.map((s) => (
-          <li
-            key={s.id}
-            className="flex items-center justify-between gap-3 py-2"
-          >
+          <li key={s.id} className="flex items-center justify-between gap-3 py-2">
             <span className="min-w-0 font-medium">{s.nom}</span>
             <Compteur
               libelle={`${s.nom} offert`}
@@ -524,61 +398,13 @@ function ChoixSupplements({
           onClick={() =>
             onValider({
               ...nouvelle,
-              articles: Object.fromEntries(
-                Object.entries(articles).filter(([, q]) => q > 0),
-              ),
+              articles: Object.fromEntries(Object.entries(articles).filter(([, q]) => q > 0)),
             })
           }
         >
           Valider
         </Bouton>
       </div>
-    </div>
-  );
-}
-
-/** Choix des confitures de chaque coffret commandé. */
-function ChoixCoffrets({
-  choix,
-  parfums,
-  onChange,
-}: {
-  choix: string[][];
-  parfums: string[];
-  onChange: (coffret: number, place: number, parfum: string) => void;
-}) {
-  return (
-    <div
-      className="col-span-2 space-y-2"
-      role="group"
-      aria-label="Confitures du coffret"
-    >
-      {choix.map((c, i) => (
-        <fieldset key={i} className="rounded-xl bg-white/70 p-2">
-          <legend className="text-sm font-semibold text-stone-700">
-            {choix.length > 1 ? `Coffret ${i + 1} : choisissez` : "Choisissez"} vos{" "}
-            {c.length} confitures
-          </legend>
-          <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {c.map((parfum, j) => (
-              <Selection
-                key={j}
-                label={`Confiture ${j + 1}${choix.length > 1 ? ` du coffret ${i + 1}` : ""}`}
-                name={`coffret-${i}-${j}`}
-                value={parfum}
-                onChange={(e) => onChange(i, j, e.target.value)}
-              >
-                <option value="">Choisir…</option>
-                {parfums.map((p) => (
-                  <option key={p} value={p}>
-                    {p.charAt(0).toUpperCase() + p.slice(1)}
-                  </option>
-                ))}
-              </Selection>
-            ))}
-          </div>
-        </fieldset>
-      ))}
     </div>
   );
 }

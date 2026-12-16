@@ -1,5 +1,7 @@
 "use client";
 
+import { ChoixCoffrets } from "@/components/choix-coffrets";
+import { extraireCoffrets, notesAvecCoffrets, parfumsDisponibles, piecesCoffret } from "@/lib/domaine/coffret";
 import { VignetteProduit } from "@/components/vignette-produit";
 import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import Link from "next/link";
@@ -31,12 +33,27 @@ export type ArticleFormulaire = {
 };
 
 /** Supplément libre : nom et prix saisis à la main (hors catalogue). */
-export type LigneLibre = { libelle: string; quantite: number; prix_unitaire_centimes: number };
-type LibreEnCours = { cle: number; libelle: string; quantite: number; prix: string };
+export type LigneLibre = {
+  libelle: string;
+  quantite: number;
+  prix_unitaire_centimes: number;
+};
+type LibreEnCours = {
+  cle: number;
+  libelle: string;
+  quantite: number;
+  prix: string;
+};
 
 export type ClientFormulaire = ClientChoisissable & { secteur_id: string };
 
-type SecteurFormulaire = { id: string; nom: string; jour: number; creneau: Creneau; couleur: string };
+type SecteurFormulaire = {
+  id: string;
+  nom: string;
+  jour: number;
+  creneau: Creneau;
+  couleur: string;
+};
 
 export function FormulaireCommande({
   id,
@@ -82,7 +99,14 @@ export function FormulaireCommande({
     const oeufs = recompenses.find((r) => r.type === "bienvenue_filleul" && r.actif);
     if (id || !idClient || !oeufs?.article_id || !articles.some((a) => a.id === oeufs.article_id && a.actif)) return [];
     if (!oeufsDeBienvenue(fidelite[idClient], dateLivraison, debutParrainage)) return [];
-    return [{ recompense_id: oeufs.id, nom: oeufs.nom, cout_tampons: 0, articles: { [oeufs.article_id]: 1 } }];
+    return [
+      {
+        recompense_id: oeufs.id,
+        nom: oeufs.nom,
+        cout_tampons: 0,
+        articles: { [oeufs.article_id]: 1 },
+      },
+    ];
   }
   function dateProposee(idClient: string | null): string | null {
     const c = clients.find((x) => x.id === idClient);
@@ -96,7 +120,9 @@ export function FormulaireCommande({
   const [secteurPonctuelId, setSecteurPonctuelId] = useState<string | null>(initial.secteurId ?? null);
   const [modifierSecteur, setModifierSecteur] = useState(Boolean(initial.secteurId));
   const [quantites, setQuantites] = useState<Record<string, number>>(initial.quantites);
-  const [notes, setNotes] = useState(initial.notes);
+  // La note garde le message ; le choix des coffrets de confitures y est ajouté en tête
+  const [notes, setNotes] = useState(() => extraireCoffrets(initial.notes ?? "").reste);
+  const [coffrets, setCoffrets] = useState<string[][]>(() => extraireCoffrets(initial.notes ?? "").choix);
   const [libres, setLibres] = useState<LibreEnCours[]>(() =>
     (initial.libres ?? []).map((l, i) => ({
       cle: i,
@@ -128,10 +154,9 @@ export function FormulaireCommande({
   const horsJour = Boolean(!secteurPonctuel && secteur && date && jourSemaine(date) !== secteur.jour);
 
   const totalLibres = libres.reduce((t, l) => t + l.quantite * (saisieVersCentimes(l.prix) ?? 0), 0);
-  const total = useMemo(
-    () => articles.reduce((t, a) => t + (quantites[a.id] ?? 0) * a.prix_centimes, 0),
-    [articles, quantites],
-  ) + totalLibres;
+  const total =
+    useMemo(() => articles.reduce((t, a) => t + (quantites[a.id] ?? 0) * a.prix_centimes, 0), [articles, quantites]) +
+    totalLibres;
   // Un supplément libre doit avoir un nom et un prix valides
   const libreIncomplet = libres.some((l) => !l.libelle.trim() || saisieVersCentimes(l.prix) === null);
   const panierOffert = recompensesEnCours.some((r) =>
@@ -142,6 +167,16 @@ export function FormulaireCommande({
   const fideliteClient = client ? fidelite[client.id] : undefined;
   const paniers = articles.filter((a) => a.categorie === "panier");
   const supplements = enAvantDabord(articles.filter((a) => a.categorie === "supplement"));
+
+  // Coffrets commandés : un choix de parfums par coffret (facultatif pour l'équipe)
+  const parfums = parfumsDisponibles(supplements.map((s) => s.nom));
+  const coffretsCommandes = supplements.flatMap((s) => {
+    const pieces = piecesCoffret(s.nom);
+    return pieces ? Array.from({ length: quantites[s.id] ?? 0 }, () => pieces) : [];
+  });
+  const choixCoffrets = coffretsCommandes.map((pieces, i) =>
+    Array.from({ length: pieces }, (_, j) => coffrets[i]?.[j] ?? ""),
+  );
 
   function choisirClient(nouveau: string | null) {
     setClientId(nouveau);
@@ -163,7 +198,7 @@ export function FormulaireCommande({
     return (
       <li
         key={a.id}
-        className={cx("flex min-h-16 items-center gap-3 py-2", a.mis_en_avant && CLASSES_EN_AVANT)}
+        className={cx("flex min-h-16 flex-wrap items-center gap-3 py-2", a.mis_en_avant && CLASSES_EN_AVANT)}
       >
         <VignetteProduit image={a.image} nom={a.nom} />
         <span className="min-w-0 flex-1">
@@ -176,6 +211,17 @@ export function FormulaireCommande({
           </span>
         </span>
         <Compteur valeur={q} libelle={a.nom} onChange={(v) => setQuantites((qs) => ({ ...qs, [a.id]: v }))} />
+        {piecesCoffret(a.nom) && q > 0 && parfums.length > 0 && (
+          <ChoixCoffrets
+            choix={choixCoffrets}
+            parfums={parfums}
+            onChange={(i, j, parfum) => {
+              const copie = choixCoffrets.map((c) => [...c]);
+              copie[i][j] = parfum;
+              setCoffrets(copie);
+            }}
+          />
+        )}
       </li>
     );
   }
@@ -193,7 +239,7 @@ export function FormulaireCommande({
                 date: date ?? "",
                 secteurId: secteurPonctuel?.id ?? null,
                 quantites,
-                notes,
+                notes: notesAvecCoffrets(notes, choixCoffrets),
                 libres: libres.map((l) => ({
                   libelle: l.libelle.trim(),
                   quantite: l.quantite,
@@ -204,7 +250,10 @@ export function FormulaireCommande({
                   recompense_id: r.recompense_id,
                   articles: Object.entries(r.articles)
                     .filter(([, q]) => q > 0)
-                    .map(([article_id, quantite]) => ({ article_id, quantite })),
+                    .map(([article_id, quantite]) => ({
+                      article_id,
+                      quantite,
+                    })),
                 })),
               },
               id,
@@ -281,7 +330,9 @@ export function FormulaireCommande({
                     aide="Seulement cette fois : la fiche du client garde son secteur."
                   >
                     <option value="">
-                      {secteurHabituel ? `${secteurHabituel.nom} · ${libelleTournee(secteurHabituel)} (habituel)` : "Secteur habituel"}
+                      {secteurHabituel
+                        ? `${secteurHabituel.nom} · ${libelleTournee(secteurHabituel)} (habituel)`
+                        : "Secteur habituel"}
                     </option>
                     {secteurs
                       .filter((s) => s.id !== client.secteur_id)
@@ -293,7 +344,12 @@ export function FormulaireCommande({
                   </Selection>
                 </div>
               ) : (
-                <Bouton variante="discret" taille="petit" className="mt-1 -ml-3 block" onClick={() => setModifierSecteur(true)}>
+                <Bouton
+                  variante="discret"
+                  taille="petit"
+                  className="mt-1 -ml-3 block"
+                  onClick={() => setModifierSecteur(true)}
+                >
                   Livrer dans un autre secteur cette fois
                 </Bouton>
               ))}
@@ -343,7 +399,9 @@ export function FormulaireCommande({
                     valeur={l.quantite}
                     libelle={l.libelle || "supplément libre"}
                     onChange={(v) =>
-                      v <= 0 ? setLibres((ls) => ls.filter((x) => x.cle !== l.cle)) : changerLibre(l.cle, { quantite: v })
+                      v <= 0
+                        ? setLibres((ls) => ls.filter((x) => x.cle !== l.cle))
+                        : changerLibre(l.cle, { quantite: v })
                     }
                   />
                 </div>
@@ -375,7 +433,10 @@ export function FormulaireCommande({
         <RecompensesCommande
           niveau={fideliteClient.niveau}
           soldeActuel={fideliteClient.solde}
-          enregistrees={(initial.recompenses ?? []).map((r) => ({ id: r.id, cout_tampons: r.cout_tampons }))}
+          enregistrees={(initial.recompenses ?? []).map((r) => ({
+            id: r.id,
+            cout_tampons: r.cout_tampons,
+          }))}
           recompenses={recompenses}
           articles={articles}
           valeur={recompensesEnCours}
@@ -417,7 +478,9 @@ export function FormulaireCommande({
         )}
         {manque && <p className="mb-2 text-sm font-medium text-amber-800">{manque}</p>}
         {libreIncomplet && (
-          <p className="mb-2 text-sm font-medium text-amber-800">Indiquez le nom et le prix de chaque supplément libre.</p>
+          <p className="mb-2 text-sm font-medium text-amber-800">
+            Indiquez le nom et le prix de chaque supplément libre.
+          </p>
         )}
         <Bouton
           type="submit"
