@@ -273,6 +273,11 @@ l'application.
   `clients.consentement_sms`, `_le` (date) et `_source` (inscription, espace_client, equipe) ; accord donné avant la
   liaison du compte gardé dans `prive.consentements_sms_comptes` puis reporté sur la fiche. Le 7 décembre 2026, le
   propriétaire a déclaré l'accord de tous ses clients : 118 fiches actives avec téléphone notées « equipe ».
+- [x] **Supplément mis en avant, photos, coffret au choix** (`20261211000000_article_mis_en_avant.sql`, appliquée) :
+  `articles.mis_en_avant` (en tête des suppléments, surligné en rouge) et `articles.image` (photo du dossier
+  `public/produits`, choisie dans Réglages → Catalogue ; liste dans `src/lib/domaine/photos.ts`). Coffret « 🎁 Coffret de
+  Noël – 3 confitures artisanales » (20 €) : le client choisit ses parfums, notés en tête de la note de commande
+  (`src/lib/domaine/coffret.ts`). À retirer du catalogue (hors saison) après les fêtes.
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).
