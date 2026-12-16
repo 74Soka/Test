@@ -1,4 +1,5 @@
 import { formaterPrix } from "@/lib/domaine/argent";
+import { EtiquetteEnAvant } from "./etiquette-en-avant";
 import { CLASSES_EN_AVANT } from "@/lib/domaine/en-avant";
 import { cx } from "./ui";
 import { VignetteProduit } from "./vignette-produit";
@@ -25,7 +26,10 @@ export function ListeSupplements({
             >
               <span className="flex items-center gap-3">
                 <VignetteProduit image={s.image} nom={s.nom} />
-                <span>{texte}</span>
+                <span>
+                  {s.mis_en_avant && <EtiquetteEnAvant nom={s.nom} />}
+                  {texte}
+                </span>
               </span>
               <span>{bio && <PastilleBio />}</span>
               <span className="text-right font-extrabold text-peche-600 tabular-nums">{formaterPrix(s.prix_centimes)}</span>

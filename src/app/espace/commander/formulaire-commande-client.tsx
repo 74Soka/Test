@@ -1,5 +1,6 @@
 "use client";
 
+import { EtiquetteEnAvant } from "@/components/etiquette-en-avant";
 import { extraireCoffrets, notesAvecCoffrets, parfumsDisponibles, piecesCoffret } from "@/lib/domaine/coffret";
 import { VignetteProduit } from "@/components/vignette-produit";
 import { ChoixCoffrets } from "@/components/choix-coffrets";
@@ -179,6 +180,7 @@ export function FormulaireCommandeClient({
                 <div className="flex min-w-0 items-center gap-3">
                   <VignetteProduit image={s.image} nom={s.nom} />
                   <div className="min-w-0">
+                    {s.mis_en_avant && <EtiquetteEnAvant nom={s.nom} />}
                     <p className="font-semibold">{s.nom}</p>
                     <p className="text-sm text-stone-600">{formaterPrix(s.prix_centimes)}</p>
                   </div>
