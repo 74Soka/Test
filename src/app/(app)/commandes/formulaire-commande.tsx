@@ -1,12 +1,13 @@
 "use client";
 
+import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { enregistrerCommande } from "./actions";
 import { RecompensesCommande, type RecompenseEnCours } from "./recompenses-commande";
 import { ChoixClient, type ClientChoisissable } from "@/components/choix-client";
 import { Compteur } from "@/components/compteur";
-import { Bouton, Carte, Champ, MessageErreur, PointCouleur, Selection, ZoneTexte } from "@/components/ui";
+import { Bouton, Carte, Champ, MessageErreur, PointCouleur, Selection, ZoneTexte, cx } from "@/components/ui";
 import { centimesVersSaisie, formaterPrix, saisieVersCentimes } from "@/lib/domaine/argent";
 import { contientUnPanier, manquePourCommander } from "@/lib/domaine/commandes";
 import { formaterDate, jourSemaine, NOMS_JOURS } from "@/lib/domaine/dates";
@@ -23,6 +24,8 @@ export type ArticleFormulaire = {
   categorie: "panier" | "supplement";
   prix_centimes: number;
   actif: boolean;
+  /** Supplément mis en avant : en tête, surligné en rouge */
+  mis_en_avant?: boolean;
 };
 
 /** Supplément libre : nom et prix saisis à la main (hors catalogue). */
@@ -136,7 +139,7 @@ export function FormulaireCommande({
   const manque = manquePourCommander(aUnPanier, total);
   const fideliteClient = client ? fidelite[client.id] : undefined;
   const paniers = articles.filter((a) => a.categorie === "panier");
-  const supplements = articles.filter((a) => a.categorie === "supplement");
+  const supplements = enAvantDabord(articles.filter((a) => a.categorie === "supplement"));
 
   function choisirClient(nouveau: string | null) {
     setClientId(nouveau);
@@ -156,7 +159,10 @@ export function FormulaireCommande({
   function ligneArticle(a: ArticleFormulaire) {
     const q = quantites[a.id] ?? 0;
     return (
-      <li key={a.id} className="flex min-h-16 items-center gap-3 py-2">
+      <li
+        key={a.id}
+        className={cx("flex min-h-16 items-center gap-3 py-2", a.mis_en_avant && CLASSES_EN_AVANT)}
+      >
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">
             <NomProduit nom={a.nom} />

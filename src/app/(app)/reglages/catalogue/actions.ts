@@ -21,6 +21,7 @@ const schemaArticle = z.object({
     .optional()
     .transform((t) => (t === undefined || t.trim() === "" ? 0 : Number(t)))
     .refine((t) => Number.isInteger(t) && t >= 0 && t <= 100, "Nombre entier entre 0 et 100."),
+  misEnAvant: z.boolean().optional(),
 });
 
 export type DonneesArticle = z.input<typeof schemaArticle>;
@@ -33,8 +34,12 @@ export async function enregistrerArticle(donnees: DonneesArticle, id?: string): 
   if (!saisie.success) {
     return { ok: false, erreur: "Vérifiez les champs signalés.", champs: erreursParChamp(saisie.error.issues) };
   }
-  const { prix, ...reste } = saisie.data;
-  const ligne = { ...reste, prix_centimes: prix as number };
+  const { prix, misEnAvant, ...reste } = saisie.data;
+  const ligne = {
+    ...reste,
+    prix_centimes: prix as number,
+    ...(misEnAvant === undefined ? {} : { mis_en_avant: reste.categorie === "supplement" && misEnAvant }),
+  };
   const supabase = await clientSupabase();
   const { error } = id
     ? await supabase.from("articles").update(ligne).eq("id", id)

@@ -1,5 +1,6 @@
 "use client";
 
+import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { commanderEnLigne } from "../actions";
@@ -50,7 +51,7 @@ export function FormulaireCommandeClient({
   const prochaineCle = useRef(0);
 
   const paniers = articles.filter((a) => a.categorie === "panier");
-  const supplements = articles.filter((a) => a.categorie === "supplement");
+  const supplements = enAvantDabord(articles.filter((a) => a.categorie === "supplement"));
   const prixParId = useMemo(() => new Map(articles.map((a) => [a.id, a])), [articles]);
 
   // Une ligne existante dont l'article a été retiré du catalogue reste affichée
@@ -146,7 +147,10 @@ export function FormulaireCommandeClient({
           <TitreSection>Suppléments</TitreSection>
           <ul className="divide-y divide-stone-100">
             {supplements.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2">
+              <li
+                key={s.id}
+                className={cx("flex items-center justify-between gap-3 py-2", s.mis_en_avant && CLASSES_EN_AVANT)}
+              >
                 <div className="min-w-0">
                   <p className="font-semibold">{s.nom}</p>
                   <p className="text-sm text-stone-600">{formaterPrix(s.prix_centimes)}</p>

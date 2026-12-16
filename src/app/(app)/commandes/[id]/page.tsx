@@ -61,6 +61,7 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
         categorie: ligne?.categorie ?? a.categorie,
         prix_centimes: ligne?.prix_unitaire_centimes ?? a.prix_centimes,
         actif: a.actif,
+        mis_en_avant: a.mis_en_avant,
       };
     });
   const quantites = Object.fromEntries(

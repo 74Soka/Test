@@ -6,7 +6,7 @@ import { Bouton, Champ, MessageErreur, cx } from "@/components/ui";
 import type { Resultat } from "@/lib/erreurs";
 
 export function FormulaireArticle({ id, initial }: { id?: string; initial?: DonneesArticle }) {
-  const vide: DonneesArticle = { nom: "", categorie: "supplement", prix: "", tampons: "0" };
+  const vide: DonneesArticle = { nom: "", categorie: "supplement", prix: "", tampons: "0", misEnAvant: false };
   const [donnees, setDonnees] = useState<DonneesArticle>(initial ?? vide);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -81,6 +81,23 @@ export function FormulaireArticle({ id, initial }: { id?: string; initial?: Donn
         erreur={champs.tampons}
         aide="Ex. 1 pour le Panier 30 €, 2 pour le Panier 50 €, 0 pour un supplément."
       />
+      {donnees.categorie === "supplement" && (
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="misEnAvant"
+            checked={donnees.misEnAvant ?? false}
+            onChange={(e) => setDonnees({ ...donnees, misEnAvant: e.target.checked })}
+            className="mt-1 size-6 shrink-0 accent-marque-700"
+          />
+          <span>
+            <span className="block font-medium">Mettre en avant</span>
+            <span className="block text-sm text-stone-600">
+              En tête des suppléments dans les commandes, légèrement surligné en rouge (ex. coffret de Noël).
+            </span>
+          </span>
+        </label>
+      )}
       <Bouton type="submit" className="w-full" disabled={enCours}>
         {enCours ? "Enregistrement…" : id ? "Enregistrer" : "Ajouter au catalogue"}
       </Bouton>
