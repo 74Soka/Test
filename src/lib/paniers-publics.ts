@@ -16,7 +16,14 @@ const schema = z.object({
   paniers: z.array(
     z.object({ id: z.string(), nom: z.string(), prix_centimes: z.number(), contenu: z.string().nullable() }),
   ),
-  supplements: z.array(z.object({ nom: z.string(), prix_centimes: z.number() })),
+  supplements: z.array(
+    z.object({
+      nom: z.string(),
+      prix_centimes: z.number(),
+      image: z.string().nullable().optional(),
+      mis_en_avant: z.boolean().optional(),
+    }),
+  ),
   secteurs: z.array(
     z.object({
       nom: z.string(),

@@ -1,5 +1,6 @@
 "use server";
 
+import { PHOTOS_PRODUITS } from "@/lib/domaine/photos";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -22,6 +23,11 @@ const schemaArticle = z.object({
     .transform((t) => (t === undefined || t.trim() === "" ? 0 : Number(t)))
     .refine((t) => Number.isInteger(t) && t >= 0 && t <= 100, "Nombre entier entre 0 et 100."),
   misEnAvant: z.boolean().optional(),
+  image: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((i) => !i || PHOTOS_PRODUITS.some((p) => p.chemin === i), "Photo inconnue."),
 });
 
 export type DonneesArticle = z.input<typeof schemaArticle>;
@@ -34,9 +40,10 @@ export async function enregistrerArticle(donnees: DonneesArticle, id?: string): 
   if (!saisie.success) {
     return { ok: false, erreur: "Vérifiez les champs signalés.", champs: erreursParChamp(saisie.error.issues) };
   }
-  const { prix, misEnAvant, ...reste } = saisie.data;
+  const { prix, misEnAvant, image, ...reste } = saisie.data;
   const ligne = {
     ...reste,
+    ...(image === undefined ? {} : { image: image || null }),
     prix_centimes: prix as number,
     ...(misEnAvant === undefined ? {} : { mis_en_avant: reste.categorie === "supplement" && misEnAvant }),
   };

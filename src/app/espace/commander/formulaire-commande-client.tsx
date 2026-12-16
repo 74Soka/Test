@@ -1,5 +1,6 @@
 "use client";
 
+import { VignetteProduit } from "@/components/vignette-produit";
 import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -151,9 +152,12 @@ export function FormulaireCommandeClient({
                 key={s.id}
                 className={cx("flex items-center justify-between gap-3 py-2", s.mis_en_avant && CLASSES_EN_AVANT)}
               >
-                <div className="min-w-0">
-                  <p className="font-semibold">{s.nom}</p>
-                  <p className="text-sm text-stone-600">{formaterPrix(s.prix_centimes)}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <VignetteProduit image={s.image} nom={s.nom} />
+                  <div className="min-w-0">
+                    <p className="font-semibold">{s.nom}</p>
+                    <p className="text-sm text-stone-600">{formaterPrix(s.prix_centimes)}</p>
+                  </div>
                 </div>
                 <Compteur libelle={s.nom} valeur={quantites[s.id] ?? 0} onChange={(v) => maj(s.id, v)} />
               </li>

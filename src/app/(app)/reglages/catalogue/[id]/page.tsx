@@ -26,6 +26,7 @@ export default async function PageArticle({ params }: PageProps<"/reglages/catal
             prix: centimesVersSaisie(article.prix_centimes),
             tampons: String(article.tampons),
             misEnAvant: article.mis_en_avant,
+            image: article.image,
           }}
         />
       </Carte>

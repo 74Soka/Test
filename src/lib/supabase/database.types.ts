@@ -87,6 +87,7 @@ export type Database = {
           categorie: Database["public"]["Enums"]["categorie_article"]
           created_at: string
           id: string
+          image: string | null
           mis_en_avant: boolean
           nom: string
           ordre: number
@@ -99,6 +100,7 @@ export type Database = {
           categorie: Database["public"]["Enums"]["categorie_article"]
           created_at?: string
           id?: string
+          image?: string | null
           mis_en_avant?: boolean
           nom: string
           ordre?: number
@@ -111,6 +113,7 @@ export type Database = {
           categorie?: Database["public"]["Enums"]["categorie_article"]
           created_at?: string
           id?: string
+          image?: string | null
           mis_en_avant?: boolean
           nom?: string
           ordre?: number

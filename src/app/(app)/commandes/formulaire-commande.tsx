@@ -1,5 +1,6 @@
 "use client";
 
+import { VignetteProduit } from "@/components/vignette-produit";
 import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
@@ -26,6 +27,7 @@ export type ArticleFormulaire = {
   actif: boolean;
   /** Supplément mis en avant : en tête, surligné en rouge */
   mis_en_avant?: boolean;
+  image?: string | null;
 };
 
 /** Supplément libre : nom et prix saisis à la main (hors catalogue). */
@@ -163,6 +165,7 @@ export function FormulaireCommande({
         key={a.id}
         className={cx("flex min-h-16 items-center gap-3 py-2", a.mis_en_avant && CLASSES_EN_AVANT)}
       >
+        <VignetteProduit image={a.image} nom={a.nom} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">
             <NomProduit nom={a.nom} />
