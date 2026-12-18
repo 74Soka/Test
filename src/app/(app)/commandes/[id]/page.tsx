@@ -63,6 +63,7 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
         actif: a.actif,
         mis_en_avant: a.mis_en_avant,
         image: a.image,
+        hors_recompenses: a.hors_recompenses,
       };
     });
   const quantites = Object.fromEntries(

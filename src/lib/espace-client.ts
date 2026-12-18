@@ -26,7 +26,7 @@ export async function lireCatalogue() {
   return verifier(
     await supabase
       .from("articles")
-      .select("id, nom, categorie, prix_centimes, ordre, actif, mis_en_avant, image")
+      .select("id, nom, categorie, prix_centimes, ordre, actif, mis_en_avant, image, hors_recompenses")
       .eq("actif", true)
       .order("categorie")
       .order("ordre")

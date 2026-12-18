@@ -24,7 +24,13 @@ export type RecompenseEnCours = {
   articles: Record<string, number>;
 };
 
-type ArticleOffrable = { id: string; nom: string; categorie: "panier" | "supplement"; actif: boolean };
+type ArticleOffrable = {
+  id: string;
+  nom: string;
+  categorie: "panier" | "supplement";
+  actif: boolean;
+  hors_recompenses?: boolean;
+};
 
 /** Récompenses de fidélité utilisées sur une commande. */
 export function RecompensesCommande({
@@ -86,7 +92,7 @@ export function RecompensesCommande({
     const confitureDabord = /confiture/i.test(`${rec?.nom} ${rec?.description ?? ""}`);
     const rang = (a: ArticleOffrable) =>
       (a.categorie === categorie ? 0 : 2) + (confitureDabord && /confiture/i.test(a.nom) ? 0 : 1);
-    return articles.filter((a) => a.actif).sort((a, b) => rang(a) - rang(b));
+    return articles.filter((a) => a.actif && !a.hors_recompenses).sort((a, b) => rang(a) - rang(b));
   }
 
   return (

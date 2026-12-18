@@ -420,3 +420,24 @@ describe("niveaux VIP et Ultra", () => {
     }
   });
 });
+
+describe("article qu'on ne prend pas en cadeau avec les graines", () => {
+  it("le coffret de Noël ne peut pas être le supplément offert d'une récompense ; un supplément normal, si", async () => {
+    const coffret = await creerArticle(base.client, { categorie: "supplement", prix: 2000 });
+    await base.client.query("update public.articles set hors_recompenses = true where id = $1", [coffret]);
+    const { rows } = await base.client.query<{ id: string }>(
+      "select id from public.recompenses where type = 'tampons' and article_id is null order by cout_tampons limit 1",
+    );
+    const offert = rows[0].id;
+    const client = await clientAvecSolde(30);
+    const panier = [{ article_id: p30, quantite: 1 }];
+    await expect(
+      commander(client, 40, panier, [{ recompense_id: offert, articles: [{ article_id: coffret, quantite: 1 }] }]),
+    ).rejects.toMatchObject({ code: "PN057" });
+    await expect(
+      commander(client, 41, panier, [{ recompense_id: offert, articles: [{ article_id: haricots, quantite: 1 }] }]),
+    ).resolves.toBeTruthy();
+    // Acheté normalement, il reste possible (et ne rapporte aucune graine)
+    await expect(commander(client, 42, [...panier, { article_id: coffret, quantite: 1 }])).resolves.toBeTruthy();
+  });
+});

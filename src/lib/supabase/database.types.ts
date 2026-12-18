@@ -86,6 +86,7 @@ export type Database = {
           actif: boolean
           categorie: Database["public"]["Enums"]["categorie_article"]
           created_at: string
+          hors_recompenses: boolean
           id: string
           image: string | null
           mis_en_avant: boolean
@@ -99,6 +100,7 @@ export type Database = {
           actif?: boolean
           categorie: Database["public"]["Enums"]["categorie_article"]
           created_at?: string
+          hors_recompenses?: boolean
           id?: string
           image?: string | null
           mis_en_avant?: boolean
@@ -112,6 +114,7 @@ export type Database = {
           actif?: boolean
           categorie?: Database["public"]["Enums"]["categorie_article"]
           created_at?: string
+          hors_recompenses?: boolean
           id?: string
           image?: string | null
           mis_en_avant?: boolean

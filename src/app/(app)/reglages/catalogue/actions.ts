@@ -23,6 +23,7 @@ const schemaArticle = z.object({
     .transform((t) => (t === undefined || t.trim() === "" ? 0 : Number(t)))
     .refine((t) => Number.isInteger(t) && t >= 0 && t <= 100, "Nombre entier entre 0 et 100."),
   misEnAvant: z.boolean().optional(),
+  horsRecompenses: z.boolean().optional(),
   image: z
     .string()
     .nullable()
@@ -40,10 +41,11 @@ export async function enregistrerArticle(donnees: DonneesArticle, id?: string): 
   if (!saisie.success) {
     return { ok: false, erreur: "Vérifiez les champs signalés.", champs: erreursParChamp(saisie.error.issues) };
   }
-  const { prix, misEnAvant, image, ...reste } = saisie.data;
+  const { prix, misEnAvant, horsRecompenses, image, ...reste } = saisie.data;
   const ligne = {
     ...reste,
     ...(image === undefined ? {} : { image: image || null }),
+    ...(horsRecompenses === undefined ? {} : { hors_recompenses: horsRecompenses }),
     prix_centimes: prix as number,
     ...(misEnAvant === undefined ? {} : { mis_en_avant: reste.categorie === "supplement" && misEnAvant }),
   };

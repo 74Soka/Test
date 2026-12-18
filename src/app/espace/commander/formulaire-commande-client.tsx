@@ -292,7 +292,7 @@ export function FormulaireCommandeClient({
         {choix ? (
           <ChoixSupplements
             nouvelle={choix}
-            supplements={supplements}
+            supplements={supplements.filter((s) => !s.hors_recompenses)}
             onAnnuler={() => setChoix(null)}
             onValider={(n) => {
               setNouvelles((liste) => [...liste, n]);

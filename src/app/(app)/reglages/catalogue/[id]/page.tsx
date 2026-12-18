@@ -27,6 +27,7 @@ export default async function PageArticle({ params }: PageProps<"/reglages/catal
             tampons: String(article.tampons),
             misEnAvant: article.mis_en_avant,
             image: article.image,
+            horsRecompenses: article.hors_recompenses,
           }}
         />
       </Carte>

@@ -31,6 +31,7 @@ export type ArticleFormulaire = {
   /** Supplément mis en avant : en tête, surligné en rouge */
   mis_en_avant?: boolean;
   image?: string | null;
+  hors_recompenses?: boolean;
 };
 
 /** Supplément libre : nom et prix saisis à la main (hors catalogue). */
