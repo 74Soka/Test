@@ -17,6 +17,7 @@ const LIENS = [
   { href: "/reglages/secteurs", titre: "Secteurs", detail: "Zones, jours et créneaux de livraison, communes couvertes" },
   { href: "/reglages/catalogue", titre: "Catalogue", detail: "Paniers et suppléments de saison, prix" },
   { href: "/reglages/fidelite", titre: "Fidélité et parrainage", detail: "Graines 🌱, récompenses, niveaux VIP et Ultra" },
+  { href: "/reglages/bons-cadeaux", titre: "🎁 Bons cadeaux", detail: "Bons offerts par les clients, créer un bon (marché, geste)" },
 ];
 
 export default async function PageReglages() {

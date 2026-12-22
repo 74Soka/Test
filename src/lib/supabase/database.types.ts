@@ -193,6 +193,85 @@ export type Database = {
           },
         ]
       }
+      bons_cadeaux: {
+        Row: {
+          acheteur_id: string | null
+          annule_le: string | null
+          beneficiaire_id: string | null
+          code: string
+          commande_id: string | null
+          created_at: string
+          cree_par: string | null
+          expire_le: string
+          id: string
+          message: string | null
+          montant_centimes: number
+          mouvement_id: string | null
+          note_equipe: string | null
+          paye_le: string | null
+          pour: string | null
+          utilise_le: string | null
+        }
+        Insert: {
+          acheteur_id?: string | null
+          annule_le?: string | null
+          beneficiaire_id?: string | null
+          code: string
+          commande_id?: string | null
+          created_at?: string
+          cree_par?: string | null
+          expire_le?: string
+          id?: string
+          message?: string | null
+          montant_centimes: number
+          mouvement_id?: string | null
+          note_equipe?: string | null
+          paye_le?: string | null
+          pour?: string | null
+          utilise_le?: string | null
+        }
+        Update: {
+          acheteur_id?: string | null
+          annule_le?: string | null
+          beneficiaire_id?: string | null
+          code?: string
+          commande_id?: string | null
+          created_at?: string
+          cree_par?: string | null
+          expire_le?: string
+          id?: string
+          message?: string | null
+          montant_centimes?: number
+          mouvement_id?: string | null
+          note_equipe?: string | null
+          paye_le?: string | null
+          pour?: string | null
+          utilise_le?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bons_cadeaux_acheteur_id_fkey"
+            columns: ["acheteur_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bons_cadeaux_beneficiaire_id_fkey"
+            columns: ["beneficiaire_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bons_cadeaux_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: false
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cadeaux: {
         Row: {
           article_id: string
@@ -1467,6 +1546,14 @@ export type Database = {
         Args: { p_client_id?: string }
         Returns: undefined
       }
+      changer_bon_cadeau: {
+        Args: { p_action: string; p_id: string }
+        Returns: undefined
+      }
+      creer_bon_cadeau_equipe: {
+        Args: { p_montant_centimes: number; p_note?: string; p_pour?: string }
+        Returns: string
+      }
       emails_a_envoyer: {
         Args: { p_jeton: string }
         Returns: {
@@ -1595,6 +1682,10 @@ export type Database = {
         Returns: undefined
       }
       noter_url_site: { Args: { p_url: string }; Returns: undefined }
+      offrir_bon_cadeau: {
+        Args: { p_message?: string; p_montant_centimes: number; p_pour: string }
+        Returns: Json
+      }
       paniers_publics: { Args: never; Returns: Json }
       passer_commande: {
         Args: {
@@ -1648,6 +1739,10 @@ export type Database = {
       }
       supprimer_mon_compte: { Args: never; Returns: undefined }
       traiter_avis: { Args: { p_commande_id: string; p_traite: boolean }; Returns: undefined }
+      utiliser_bon_cadeau: {
+        Args: { p_client_id?: string; p_code: string }
+        Returns: Json
+      }
       verifier_code_parrainage: { Args: { p_code: string }; Returns: boolean }
       valider_inscription: {
         Args: {

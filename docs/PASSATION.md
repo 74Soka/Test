@@ -307,10 +307,16 @@ l'application.
   `/api/photos/<commande>?cle=…` (public, `lire_photo_livraison`) ; l'image ne se lit pas par l'API (droits par
   colonne). Client : carte « 📸 Votre panier est déposé ! » 3 jours sur l'accueil, et dans « Mes commandes ». Équipe :
   sur la page de la commande. Effacée après 30 jours. Pas de file d'attente hors connexion pour la photo.
-- [ ] **Validés le 22 décembre 2026, à faire** (aperçu montré au propriétaire) :
-  - *Bon cadeau* : 30 €, 50 € ou libre, payé au livreur avec la prochaine commande de l'acheteur ; code donné tout
-    de suite, actif une fois payé, **ou** si l'acheteur est livré le même week-end (ven.–dim.) que le bénéficiaire ;
-    valable 1 an ; avoir sur le compte du bénéficiaire ; création aussi par l'équipe.
+- [x] **Bon cadeau** (`20261217000000_bons_cadeaux.sql`, appliquée) : table `bons_cadeaux` (code de 8 caractères
+  sans 0/O/1/I, montant 10–500 €, valable 1 an). Le client offre depuis `/espace/bon-cadeau` (30 €, 50 € ou autre) :
+  `offrir_bon_cadeau` ajoute une ligne libre « 🎁 Bon cadeau 40 € (ABCD-EFGH) » à sa commande à venir (PN065 sans
+  commande ouverte), le code est affiché tout de suite avec « Envoyer le code » (partage du téléphone). Le
+  bénéficiaire saisit le code (`utiliser_bon_cadeau`, PN067/PN068) ; l'équipe peut le saisir sur la fiche d'un
+  client sans compte. Avoir (mouvement « ajustement » négatif) créé par `prive.mettre_a_jour_bons`, appelée par des
+  déclencheurs « par instruction » sur commandes, lignes et mouvements : bon payé (commande livrée et payée, ou dû
+  réglé) ou acheteur et bénéficiaire livrés la même semaine (= même week-end ven.–dim.). Commande annulée avant
+  paiement → bon annulé, avoir repris. Équipe : Réglages → 🎁 Bons cadeaux (liste, créer un bon déjà payé, noter
+  payé, annuler). Erreurs PN065–PN068.
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

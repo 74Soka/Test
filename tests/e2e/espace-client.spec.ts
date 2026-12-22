@@ -559,3 +559,58 @@ test("commande habituelle : le client la met en place, saute une semaine, et acc
   await expect(fiche.getByText(/1 × Panier 30 €/)).toBeVisible();
   await capture(fiche, "13e-fiche-equipe");
 });
+
+test("bon cadeau : Emma l'offre (ajouté à sa commande), l'équipe le saisit pour une cliente sans compte", async ({ page }) => {
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: /Offrir un bon cadeau/ }).click();
+  await page.waitForURL("**/espace/bon-cadeau");
+  await page.waitForLoadState("networkidle");
+  const offrir = page.getByRole("region", { name: "Offrir un bon cadeau" });
+  await offrir.getByText("Autre", { exact: true }).click();
+  await offrir.getByLabel("Montant en euros (10 à 500)").fill("40");
+  await offrir.getByLabel("Pour qui ?").fill("Claire");
+  await offrir.getByLabel("Un petit mot (facultatif)").fill("Joyeux Noël !");
+  await capture(offrir, "15a-offrir-bon");
+  await offrir.getByRole("button", { name: "Offrir 40 €" }).click();
+  const cree = page.getByRole("status", { name: "Bon créé" });
+  await expect(cree.getByText("🎁 Votre bon de 40 € est prêt !")).toBeVisible();
+  const code = (await cree.locator("p.font-mono").textContent())!.trim();
+  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  await capture(cree, "15b-code-bon");
+  // Son propre code : refusé
+  await page.getByLabel("Code du bon").fill(code);
+  await page.getByRole("button", { name: "Utiliser ce bon" }).click();
+  await expect(page.getByText(/C'est vous qui offrez ce bon/)).toBeVisible();
+  // Le bon est sur sa commande, à régler au livreur
+  await page.goto("/espace/commandes");
+  await expect(page.getByText(`1 × 🎁 Bon cadeau 40 € (${code})`).first()).toBeVisible();
+  await deconnexionClient(page);
+
+  // L'équipe saisit le code pour Claire Martin (sans compte), puis note le bon payé
+  await connexion(page, ADMIN.email, ADMIN.motDePasse);
+  await page.waitForURL("**/livraisons**");
+  await page.goto("/clients");
+  await page.getByLabel("Rechercher un client").fill("claire martin");
+  await page.getByRole("link", { name: /Claire Martin/ }).click();
+  const carteBon = page.getByRole("region", { name: "Bon cadeau" });
+  await carteBon.getByLabel("Code du bon reçu par le client").fill(code.toLowerCase());
+  await carteBon.getByRole("button", { name: "Utiliser ce bon" }).click();
+  await expect(carteBon.getByText(/✓ (40\s€ ajoutés au compte|Bon de 40\s€ enregistré)/)).toBeVisible();
+
+  await page.goto("/reglages/bons-cadeaux");
+  await page.waitForLoadState("networkidle");
+  const ligne = page.getByRole("listitem").filter({ hasText: code });
+  await expect(ligne).toContainText("Offert par Emma Dubois pour Claire");
+  await expect(ligne).toContainText("utilisé par Claire Martin");
+  await capture(page.getByRole("region", { name: "Tous les bons" }), "15c-bons-equipe");
+
+  // Un bon créé par l'équipe (vendu au marché)
+  const creer = page.getByRole("region", { name: "Créer un bon" });
+  await creer.getByLabel("Montant (€)").fill("30");
+  await creer.getByLabel("Note pour l'équipe (facultatif)").fill("Vendu au marché");
+  await creer.getByRole("button", { name: "Créer un bon de 30 € (déjà payé)" }).click();
+  await expect(creer.getByText(/Code à donner/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Vendu au marché" })).toContainText("Payé, pas encore utilisé");
+});

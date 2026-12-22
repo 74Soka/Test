@@ -43,6 +43,8 @@ const RELATIONS: Record<string, { type: "many" | "one"; fk: string }> = {
   "lignes_habituelles>articles": { type: "one", fk: "article_id" },
   "remplacements_proposes>articles": { type: "one", fk: "propose_article_id" },
   "clients>secteurs": { type: "one", fk: "secteur_id" },
+  "bons_cadeaux>clients!bons_cadeaux_acheteur_id_fkey": { type: "one", fk: "acheteur_id" },
+  "bons_cadeaux>clients!bons_cadeaux_beneficiaire_id_fkey": { type: "one", fk: "beneficiaire_id" },
 };
 
 function b64url(o: unknown) {
@@ -192,10 +194,10 @@ function analyserSelect(sel: string) {
   }
   if (courant.trim()) parties.push(courant.trim());
   const cols: string[] = [],
-    embeds: { alias: string; table: string; select: string }[] = [];
+    embeds: { alias: string; table: string; indice?: string; select: string }[] = [];
   for (const p of parties) {
-    const m = /^(?:(\w+):)?(\w+)(?:!\w+)?\((.*)\)$/s.exec(p);
-    if (m) embeds.push({ alias: m[1] || m[2], table: m[2], select: m[3] });
+    const m = /^(?:(\w+):)?(\w+)(?:!(\w+))?\((.*)\)$/s.exec(p);
+    if (m) embeds.push({ alias: m[1] || m[2], table: m[2], indice: m[3], select: m[4] });
     else cols.push(p.replace(/\s/g, ""));
   }
   return { cols, embeds };
@@ -205,7 +207,8 @@ function sqlSelect(table: string, sel: string, alias = "t"): string {
   const { cols, embeds } = analyserSelect(sel);
   const champs = cols.map((c) => (c === "*" ? `${alias}.*` : `${alias}.${ident(c)}`));
   embeds.forEach((e, i) => {
-    const rel = RELATIONS[`${table}>${e.table}`];
+    // « table!clé_étrangère(…) » : la relation précise quand il y en a plusieurs vers la même table
+    const rel = (e.indice && RELATIONS[`${table}>${e.table}!${e.indice}`]) || RELATIONS[`${table}>${e.table}`];
     if (!rel) throw new Error(`relation inconnue ${table}>${e.table}`);
     const a2 = `e${i}${alias}`;
     const interne = sqlSelect(e.table, e.select, a2);

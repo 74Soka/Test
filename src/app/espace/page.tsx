@@ -293,6 +293,14 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
           <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
         )}
 
+        <Link
+          href="/espace/bon-cadeau"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-3xl bg-white px-4 py-3 font-semibold text-marque-800 ring-1 ring-marque-600/20"
+        >
+          <span>🎁 Offrir un bon cadeau, ou utiliser un code reçu</span>
+          <span aria-hidden>›</span>
+        </Link>
+
         <Carte aria-label="Ma fidélité" className="space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-titre text-xl text-marque-800">{pluriel(fidelite.solde, "graine")}</p>

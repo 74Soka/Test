@@ -38,6 +38,7 @@ import { CompteClient } from "./compte-client";
 import { formaterCode } from "@/lib/domaine/parrainage";
 import { lireCommandeHabituelle } from "@/lib/commande-habituelle";
 import { absenceLe } from "@/lib/domaine/habituelle";
+import { UtiliserCode } from "@/app/espace/bon-cadeau/formulaires";
 
 export const metadata: Metadata = { title: "Fiche client" };
 
@@ -198,6 +199,11 @@ export default async function PageClient({ params }: PageProps<"/clients/[id]">)
               semaine suivante, chaque dimanche à 18 h.
             </p>
           )}
+        </Carte>
+
+        <Carte aria-label="Bon cadeau" className="space-y-2">
+          <TitreSection>🎁 Bon cadeau reçu</TitreSection>
+          <UtiliserCode clientId={id} libelle="Code du bon reçu par le client" />
         </Carte>
 
         <CarteFidelite clientId={id} fidelite={fidelite} recompenses={recompenses} parametres={parametres} />
