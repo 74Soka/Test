@@ -278,6 +278,23 @@ l'application.
   `public/produits`, choisie dans Réglages → Catalogue ; liste dans `src/lib/domaine/photos.ts`). Coffret « 🎁 Coffret de
   Noël – 3 confitures artisanales » (20 €) : le client choisit ses parfums, notés en tête de la note de commande
   (`src/lib/domaine/coffret.ts`). À retirer du catalogue (hors saison) après les fêtes.
+- [x] **Avis Google** (`20261213000000_lien_avis_google.sql`, appliquée) : `parametres_commandes.lien_avis_google`,
+  saisi dans Réglages → Commandes en ligne. Après un avis de 4 ou 5 étoiles (`NOTE_MIN_AVIS_GOOGLE`), l'écran
+  « Merci » propose « ⭐ Laisser un avis Google » ; lien vide = rien. Le propriétaire n'a pas encore de fiche Google
+  Business Profile (gratuite) : le bouton reste caché jusque-là.
+- [ ] **Validés le 22 décembre 2026, à faire** (aperçu montré au propriétaire) :
+  - *Commande habituelle* (sans engagement) : créée chaque **dimanche 18 h** pour la semaine suivante, modifiable
+    jusqu'au vendredi 12 h ; « Pas de panier cette semaine », « Je pars en vacances » ; texte « Vous n'avez plus rien
+    à faire, votre panier arrivera chaque semaine, cela ne vous engage en rien… » ; activable par l'équipe pour un
+    client sans compte. Supplément plus de saison : retiré, et on propose en un appui un **supplément du même prix**
+    avec une phrase accrocheuse (« ça ne vous coûtera pas plus cher ») ; aucun s'il n'y en a pas.
+  - *Je n'aime pas* : texte libre avec suggestions dès les premières lettres + liste à cocher tirée des produits des
+    compositions ; visible en rouge par l'équipe (livraisons, tournée) ; remplissable par l'équipe.
+  - *Photo du panier déposé* : proposée seulement après « Livré » (pas « Livré et payé »), facultative, envoyée avec
+    la notification et visible dans l'espace client, effacée après 30 jours.
+  - *Bon cadeau* : 30 €, 50 € ou libre, payé au livreur avec la prochaine commande de l'acheteur ; code donné tout
+    de suite, actif une fois payé, **ou** si l'acheteur est livré le même week-end (ven.–dim.) que le bénéficiaire ;
+    valable 1 an ; avoir sur le compte du bénéficiaire ; création aussi par l'équipe.
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

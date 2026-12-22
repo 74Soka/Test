@@ -22,6 +22,7 @@ export default async function PageCommandesEnLigne() {
             cloture_jour: p.cloture_jour,
             cloture_heure: p.cloture_heure.slice(0, 5),
             message_clients: p.message_clients ?? "",
+            lien_avis_google: p.lien_avis_google ?? "",
           }}
         />
       </Carte>

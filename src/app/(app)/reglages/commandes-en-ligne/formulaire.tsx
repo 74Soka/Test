@@ -73,6 +73,23 @@ export function FormulaireCommandesEnLigne({ initial }: { initial: DonneesComman
         erreur={champs.message_clients}
         aide="Affiché en haut de l'espace client."
       />
+      <fieldset className="space-y-2">
+        <legend className="font-medium">Avis Google</legend>
+        <Champ
+          label="Lien de vos avis Google (facultatif)"
+          name="lien_avis_google"
+          inputMode="url"
+          value={d.lien_avis_google}
+          onChange={(e) => maj({ lien_avis_google: e.target.value })}
+          placeholder="https://g.page/r/…/review"
+          erreur={champs.lien_avis_google}
+        />
+        <p className="text-sm text-stone-600">
+          Dans l&apos;application Google Business Profile : « Demander des avis », puis copier le lien. Un client qui
+          donne 4 ou 5 étoiles se verra proposer de laisser aussi un avis sur Google. Laissé vide, rien n&apos;est
+          proposé.
+        </p>
+      </fieldset>
       <Bouton type="submit" taille="grand" className="w-full" disabled={enCours}>
         {enCours ? "Enregistrement…" : "Enregistrer"}
       </Bouton>

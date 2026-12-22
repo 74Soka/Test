@@ -265,6 +265,16 @@ test("rappels du jeudi, annonce des paniers, merci après la livraison et avis d
   await page.reload();
   await expect(page.getByText(/📣 Clients prévenus/)).toBeVisible();
 
+  // Lien des avis Google (proposé aux clients qui donnent 4 ou 5 étoiles)
+  await page.goto("/reglages/commandes-en-ligne");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Lien de vos avis Google (facultatif)").fill("pas un lien");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Collez le lien complet, qui commence par https://")).toBeVisible();
+  await page.getByLabel("Lien de vos avis Google (facultatif)").fill("https://g.page/r/exemple/review");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("✓ Enregistré")).toBeVisible();
+
   // Léa est livrée : elle reçoit le merci
   await page.goto("/clients");
   await page.getByLabel("Rechercher un client").fill("lea robert");
@@ -287,6 +297,8 @@ test("rappels du jeudi, annonce des paniers, merci après la livraison et avis d
   await page.getByLabel("Un commentaire ? (facultatif)").fill("Une salade un peu abîmée");
   await page.getByRole("button", { name: "Envoyer mon avis" }).click();
   await expect(page.getByText("Votre avis est transmis à l'équipe.")).toBeVisible();
+  // 2 étoiles : pas d'invitation à Google
+  await expect(page.getByRole("link", { name: "⭐ Laisser un avis Google" })).toHaveCount(0);
   await expect
     .poll(async () =>
       ((await (await request.get(`${FAUX}/test/emails`)).json()) as { subject: string }[]).some(
@@ -296,6 +308,22 @@ test("rappels du jeudi, annonce des paniers, merci après la livraison et avis d
     .toBe(true);
   await page.goto("/espace/commandes");
   await expect(page.getByText(/Votre avis : ★★☆☆☆/).first()).toBeVisible();
+  // Elle change d'avis : 5 étoiles, on lui propose Google
+  await page.goBack();
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await page.getByRole("radio", { name: /^5 étoiles/ }).click();
+  await page.getByRole("button", { name: "Mettre à jour mon avis" }).click();
+  const google = page.getByRole("link", { name: "⭐ Laisser un avis Google" });
+  await expect(google).toHaveAttribute("href", "https://g.page/r/exemple/review");
+  await capture(page.getByRole("region", { name: "Avis Google" }), "11b-invitation-avis-google");
+  await page.getByRole("button", { name: "Non merci" }).click();
+  await expect(google).toHaveCount(0);
+  // On remet ses 2 étoiles pour la suite
+  await page.reload();
+  await page.getByRole("radio", { name: /^2 étoiles/ }).click();
+  await page.getByRole("button", { name: "Mettre à jour mon avis" }).click();
+  await expect(page.getByText("Votre avis est transmis à l'équipe.")).toBeVisible();
   await deconnexion(page);
 
   // L'équipe voit le retour et le traite ; on remet la tournée et la clôture comme avant

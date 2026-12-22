@@ -6,31 +6,67 @@ import { Bouton, Carte, MessageErreur, ZoneTexte, cx } from "@/components/ui";
 
 const LIBELLES = ["Décevant", "Bof", "Correct", "Bien", "Excellent"];
 
+/** À partir de cette note, on propose de laisser aussi un avis sur Google. */
+export const NOTE_MIN_AVIS_GOOGLE = 4;
+
 export function FormulaireAvis({
   commandeId,
   initial,
+  lienAvisGoogle,
 }: {
   commandeId: string;
   initial: { note: number | null; commentaire: string | null } | null;
+  /** Lien « Demander des avis » de la fiche Google ; null : rien n'est proposé. */
+  lienAvisGoogle: string | null;
 }) {
   const [note, setNote] = useState<number | null>(initial?.note ?? null);
   const [commentaire, setCommentaire] = useState(initial?.commentaire ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  const [googleRefuse, setGoogleRefuse] = useState(false);
   const [enCours, demarrer] = useTransition();
 
   if (envoye) {
+    const proposerGoogle = lienAvisGoogle !== null && note !== null && note >= NOTE_MIN_AVIS_GOOGLE && !googleRefuse;
     return (
-      <Carte className="space-y-2 text-center" role="status">
-        <p className="text-4xl" aria-hidden>
-          🧡
-        </p>
-        <p className="font-titre text-xl text-marque-800">Merci !</p>
-        <p className="text-stone-700">
-          Votre avis est transmis à l&apos;équipe.
-          {note !== null && note <= 2 && " Nous revenons vers vous rapidement."}
-        </p>
-      </Carte>
+      <div className="space-y-4">
+        <Carte className="space-y-2 text-center" role="status">
+          <p className="text-4xl" aria-hidden>
+            🧡
+          </p>
+          <p className="font-titre text-xl text-marque-800">Merci !</p>
+          <p className="text-stone-700">
+            Votre avis est transmis à l&apos;équipe.
+            {note !== null && note <= 2 && " Nous revenons vers vous rapidement."}
+          </p>
+        </Carte>
+        {proposerGoogle && (
+          <section
+            aria-label="Avis Google"
+            className="space-y-3 rounded-2xl bg-peche-50 p-4 text-center ring-1 ring-peche-600/30"
+          >
+            <p className="font-titre text-lg text-marque-800">Vous êtes content de nous ?</p>
+            <p className="text-stone-700">
+              Dites-le aussi sur Google : ça aide d&apos;autres familles du Var à nous trouver. 30 secondes suffisent.
+            </p>
+            <a
+              href={lienAvisGoogle}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-marque-700 px-4 py-3 text-lg font-bold text-white active:bg-marque-800"
+            >
+              ⭐ Laisser un avis Google
+            </a>
+            <button
+              type="button"
+              onClick={() => setGoogleRefuse(true)}
+              className="min-h-12 w-full font-semibold text-stone-600 underline"
+            >
+              Non merci
+            </button>
+          </section>
+        )}
+      </div>
     );
   }
 

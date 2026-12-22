@@ -696,6 +696,7 @@ export type Database = {
           cloture_jour: number
           commandes_ouvertes: boolean
           id: boolean
+          lien_avis_google: string | null
           message_clients: string | null
           updated_at: string
         }
@@ -704,6 +705,7 @@ export type Database = {
           cloture_jour?: number
           commandes_ouvertes?: boolean
           id?: boolean
+          lien_avis_google?: string | null
           message_clients?: string | null
           updated_at?: string
         }
@@ -712,6 +714,7 @@ export type Database = {
           cloture_jour?: number
           commandes_ouvertes?: boolean
           id?: boolean
+          lien_avis_google?: string | null
           message_clients?: string | null
           updated_at?: string
         }

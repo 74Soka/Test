@@ -12,6 +12,11 @@ const schemaParametres = z.object({
   cloture_jour: z.number().int().min(1).max(7),
   cloture_heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide."),
   message_clients: z.string().trim().max(500, "500 caractères au plus."),
+  lien_avis_google: z
+    .string()
+    .trim()
+    .max(300, "300 caractères au plus.")
+    .refine((v) => v === "" || /^https:\/\/\S+$/.test(v), "Collez le lien complet, qui commence par https://"),
 });
 
 export type DonneesCommandesEnLigne = z.input<typeof schemaParametres>;
@@ -25,7 +30,11 @@ export async function enregistrerCommandesEnLigne(donnees: DonneesCommandesEnLig
   const supabase = await clientSupabase();
   const { error } = await supabase
     .from("parametres_commandes")
-    .update({ ...saisie.data, message_clients: saisie.data.message_clients || null })
+    .update({
+      ...saisie.data,
+      message_clients: saisie.data.message_clients || null,
+      lien_avis_google: saisie.data.lien_avis_google || null,
+    })
     .eq("id", true);
   if (error) return { ok: false, erreur: messageErreur(error) };
   revalidatePath("/", "layout");
