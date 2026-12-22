@@ -6,13 +6,16 @@ import { LIBELLES_STATUT } from "@/lib/domaine/commandes";
 import { lireMesAvis, listerMesCommandes } from "@/lib/espace-client";
 import { Carte, EnTetePage, EtatVide, LienBouton, Pastille } from "@/components/ui";
 import { RecapCommande } from "../composants";
+import { lirePhotosLivraison } from "@/lib/photos-livraison";
+import { PhotoLivraison } from "@/components/photo-livraison";
 
 export const metadata: Metadata = { title: "Mes commandes" };
 
 export default async function PageMesCommandes() {
   await exigerClientRelie();
   const commandes = await listerMesCommandes();
-  const avis = await lireMesAvis(commandes.filter((c) => c.statut === "livree").map((c) => c.id));
+  const livrees = commandes.filter((c) => c.statut === "livree").map((c) => c.id);
+  const [avis, photos] = await Promise.all([lireMesAvis(livrees), lirePhotosLivraison(livrees)]);
 
   return (
     <>
@@ -38,6 +41,7 @@ export default async function PageMesCommandes() {
                     {LIBELLES_STATUT[c.statut]}
                   </Pastille>
                 </div>
+                {photos.has(c.id) && <PhotoLivraison lien={photos.get(c.id)!.lien} />}
                 <RecapCommande commande={c} />
                 {c.statut === "livree" &&
                   (avis.has(c.id) ? (

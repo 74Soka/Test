@@ -30,6 +30,8 @@ import { lireCommandeHabituelle, lireRemplacementsEnAttente } from "@/lib/comman
 import { absenceLe } from "@/lib/domaine/habituelle";
 import { SauterProchainPanier } from "@/components/habituelle/absences";
 import { CarteRemplacement } from "@/components/habituelle/carte-remplacement";
+import { lirePhotoRecente } from "@/lib/photos-livraison";
+import { PhotoLivraison } from "@/components/photo-livraison";
 
 export const metadata: Metadata = { title: "Mon espace" };
 
@@ -112,6 +114,8 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
     lireRemplacementsEnAttente(situation.client_id),
   ]);
   const habituelleActive = habituelle.existe && habituelle.actif;
+  // Photo du panier déposé (montrée 3 jours sur l'accueil)
+  const photoAccueil = await lirePhotoRecente(3);
   const suivante = prochaineRecompense(fidelite.solde, fidelite.niveau, recompenses);
   const peutCommander = situation.actif && situation.commandes_ouvertes && date !== null;
 
@@ -155,6 +159,12 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
               Voir mon solde
             </Link>
           </p>
+        )}
+        {photoAccueil && (
+          <Carte aria-label="Votre panier est déposé" className="space-y-2">
+            <p className="font-titre text-xl text-marque-800">📸 Votre panier est déposé !</p>
+            <PhotoLivraison lien={photoAccueil.lien} legende="Nous sommes passés : il vous attend devant chez vous." />
+          </Carte>
         )}
         {sansAvis && (
           <Link

@@ -20,6 +20,7 @@ self.addEventListener("push", (event) => {
       tag: donnees.tag || "frais-et-francais",
       renotify: true,
       data: { url: donnees.url || "/espace" },
+      ...(donnees.image ? { image: donnees.image } : {}),
     }),
   );
 });

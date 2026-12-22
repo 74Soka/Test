@@ -285,6 +285,43 @@ test("rappels du jeudi, annonce des paniers, merci après la livraison et avis d
   await lea.getByRole("button", { name: "Livré", exact: true }).click();
   await expect(lea.getByRole("button", { name: /✓ Livré/ })).toBeVisible();
   await expect.poll(async () => (await pushsRecus(request, "lea")).length).toBe(avantLea + 2);
+
+  // Client absent (« Livré », pas « Livré et payé ») : le livreur photographie le panier déposé
+  const photoLea = lea.getByRole("group", { name: "Photo du panier de Léa Robert" });
+  await expect(photoLea.getByRole("button", { name: "📸 Photo du panier déposé (facultatif)" })).toBeVisible();
+  const jpeg = await page.evaluate(() => {
+    const toile = document.createElement("canvas");
+    toile.width = 1600;
+    toile.height = 1200;
+    const ctx = toile.getContext("2d")!;
+    ctx.fillStyle = "#4b0f9b";
+    ctx.fillRect(0, 0, 1600, 1200);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(400, 300, 800, 600);
+    return toile.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  await lea.getByLabel("Photo du panier déposé chez Léa Robert").setInputFiles({
+    name: "panier.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(jpeg, "base64"),
+  });
+  await expect(photoLea.getByText(/✓ Photo envoyée au client/)).toBeVisible();
+  await capture(lea, "14a-photo-envoyee");
+  await expect.poll(async () => (await pushsRecus(request, "lea")).length).toBe(avantLea + 3);
+  await deconnexion(page);
+
+  // Elle la voit sur son accueil ; le lien s'ouvre sans connexion (notification)
+  await connexion(page, LEA.email, LEA.motDePasse);
+  await page.waitForURL("**/espace");
+  const carteDepot = page.getByRole("region", { name: "Votre panier est déposé" });
+  const image = carteDepot.getByRole("img", { name: "Photo du panier déposé" });
+  await expect(image).toBeVisible();
+  await capture(carteDepot, "14b-photo-client");
+  const lien = (await image.getAttribute("src"))!;
+  const sansConnexion = await request.get(lien);
+  expect(sansConnexion.status()).toBe(200);
+  expect(sansConnexion.headers()["content-type"]).toBe("image/jpeg");
+  expect((await request.get(lien.replace(/cle=[0-9a-f]+/, `cle=${"0".repeat(64)}`))).status()).toBe(404);
   await deconnexion(page);
 
   // Elle donne son avis depuis son accueil

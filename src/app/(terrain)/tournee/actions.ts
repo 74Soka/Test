@@ -7,7 +7,10 @@ import { listerCommandesDuJour, lireSecteur } from "@/lib/donnees";
 import { estDateIso } from "@/lib/domaine/dates";
 import { messageErreur, type Resultat } from "@/lib/erreurs";
 import { clientSupabase } from "@/lib/supabase/serveur";
-import { apresLivraison, FRAICHEUR_MAX_MS, prevenirDepart } from "@/lib/notifications";
+import { apresLivraison, FRAICHEUR_MAX_MS, notifierClient, prevenirDepart } from "@/lib/notifications";
+import { messagePhoto } from "@/lib/notifications/messages";
+import { cheminPhoto, POIDS_MAX_PHOTO } from "@/lib/domaine/photo";
+import { origineDuSite } from "@/lib/site";
 import { optimiserTournee as optimiser } from "@/lib/tournees";
 import { secteurDeLivraison } from "@/lib/domaine/secteurs";
 
@@ -182,4 +185,36 @@ export async function modifierSupplementPanier(commandeId: string, prixCentimes:
   if (error) return { ok: false, erreur: messageErreur(error) };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export type ResultatPhoto = { ok: true; lien: string; prevenus: number } | { ok: false; erreur: string };
+
+/**
+ * Photo du panier déposé, après « Livré » (client absent) : enregistrée, puis envoyée au client
+ * avec une notification. `imageBase64` : JPEG réduit par le téléphone.
+ */
+export async function envoyerPhotoLivraison(commandeId: string, imageBase64: string): Promise<ResultatPhoto> {
+  await exigerEquipe();
+  if (!z.uuid().safeParse(commandeId).success) return { ok: false, erreur: "Commande inconnue." };
+  if (typeof imageBase64 !== "string" || imageBase64.length < 100 || imageBase64.length > (POIDS_MAX_PHOTO * 4) / 3 + 4) {
+    return { ok: false, erreur: "Photo trop lourde ou illisible : reprenez-la." };
+  }
+  const supabase = await clientSupabase();
+  const { data: cle, error } = await supabase.rpc("enregistrer_photo_livraison", {
+    p_commande_id: commandeId,
+    p_image_base64: imageBase64,
+    p_type: "image/jpeg",
+  });
+  if (error || !cle) return { ok: false, erreur: error ? messageErreur(error) : "Photo non enregistrée." };
+  const lien = cheminPhoto(commandeId, cle);
+
+  let prevenus = 0;
+  try {
+    const { data: co } = await supabase.from("commandes").select("client_id").eq("id", commandeId).maybeSingle();
+    if (co) prevenus = await notifierClient(co.client_id, messagePhoto(`${await origineDuSite()}${lien}`));
+  } catch (e) {
+    console.error("Notification de la photo :", e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, lien, prevenus };
 }

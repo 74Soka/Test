@@ -862,6 +862,41 @@ export type Database = {
         }
         Relationships: []
       }
+      photos_livraison: {
+        Row: {
+          cle: string
+          commande_id: string
+          created_at: string
+          image: string
+          prise_par: string | null
+          type_mime: string
+        }
+        Insert: {
+          cle?: string
+          commande_id: string
+          created_at?: string
+          image: string
+          prise_par?: string | null
+          type_mime: string
+        }
+        Update: {
+          cle?: string
+          commande_id?: string
+          created_at?: string
+          image?: string
+          prise_par?: string | null
+          type_mime?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_livraison_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: true
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profils: {
         Row: {
           created_at: string
@@ -1482,6 +1517,10 @@ export type Database = {
         Args: { p_commandes: string[] }
         Returns: undefined
       }
+      enregistrer_photo_livraison: {
+        Args: { p_commande_id: string; p_image_base64: string; p_type: string }
+        Returns: string
+      }
       envoyer_inscription: {
         Args: {
           p_adresse: string
@@ -1498,6 +1537,13 @@ export type Database = {
           p_telephone: string
         }
         Returns: undefined
+      }
+      lire_photo_livraison: {
+        Args: { p_cle: string; p_commande_id: string }
+        Returns: {
+          image_base64: string
+          type_mime: string
+        }[]
       }
       ma_fidelite: { Args: never; Returns: Json }
       ma_situation: { Args: never; Returns: Json }

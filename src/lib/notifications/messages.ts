@@ -6,7 +6,14 @@
 /** Temps passé à chaque arrêt (sortir le panier, sonner, encaisser) */
 export const TEMPS_PAR_ARRET_S = 4 * 60;
 
-export type MessagePush = { titre: string; corps: string; url: string; tag: string };
+export type MessagePush = {
+  titre: string;
+  corps: string;
+  url: string;
+  tag: string;
+  /** Image en grand dans la notification (Android ; sur iPhone, visible en ouvrant) */
+  image?: string;
+};
 
 /**
  * Heure d'arrivée estimée à chaque arrêt : départ + temps de route cumulé +
@@ -82,6 +89,17 @@ export function messageMerci(commandeId: string): MessagePush {
     corps: "Bonne dégustation ! Un souci ou un avis sur votre panier ? Dites-le-nous en un geste.",
     url: `/espace/avis/${commandeId}`,
     tag: "merci",
+  };
+}
+
+/** Photo du panier déposé devant la porte (client absent). */
+export function messagePhoto(lienPhoto: string): MessagePush {
+  return {
+    titre: "📸 Votre panier est déposé !",
+    corps: "Nous sommes passés : votre panier vous attend devant chez vous. Bonne dégustation !",
+    url: "/espace/commandes",
+    tag: "photo",
+    image: lienPhoto,
   };
 }
 

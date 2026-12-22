@@ -42,6 +42,7 @@ import {
   lienTourneeGoogleMaps,
   lienWaze,
 } from "@/lib/tournees/navigation";
+import { PhotoDepot } from "./photo-depot";
 
 export type ArretTournee = {
   id: string;
@@ -830,6 +831,7 @@ export function Tournee({
                         onLivre={() => basculer(a.id, false)}
                       />
                     )}
+                    {etat?.livree && etat.payee === false && <PhotoDepot commandeId={a.id} nom={a.nom} />}
                     {etat?.livree && etat.payee === false && (
                       <BandeauDu
                         className="mt-2"

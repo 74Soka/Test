@@ -299,9 +299,15 @@ l'application.
   (« Pas de panier le … », vacances, « Pas de panier cette semaine » sur la commande automatique). Équipe :
   `/clients/[id]/habituelle`, carte sur la fiche, « 🔁 habituelle » dans les livraisons. Rappel du jeudi midi « vous
   n'avez rien à faire » (`rappels_habituels_a_envoyer`). Erreurs PN060–PN062. Essai e2e : `POST /test/commandes-habituelles`.
+- [x] **Photo du panier déposé** (`20261216000000_photo_livraison.sql`, appliquée ; tâche pg_cron
+  `photos-livraison-menage`, 3 h 17 UTC) : après « Livré » (payee = false, jamais après « Livré et payé »), la tournée
+  propose « 📸 Photo du panier déposé (facultatif) » (`tournee/photo-depot.tsx`) : le téléphone réduit la photo
+  (1280 px, JPEG), `envoyerPhotoLivraison` l'enregistre dans `photos_livraison` (bytea ≤ 700 Ko, PN063/PN064) et
+  notifie le client (image dans la notification sur Android ; sur iPhone en ouvrant). Lecture par lien secret
+  `/api/photos/<commande>?cle=…` (public, `lire_photo_livraison`) ; l'image ne se lit pas par l'API (droits par
+  colonne). Client : carte « 📸 Votre panier est déposé ! » 3 jours sur l'accueil, et dans « Mes commandes ». Équipe :
+  sur la page de la commande. Effacée après 30 jours. Pas de file d'attente hors connexion pour la photo.
 - [ ] **Validés le 22 décembre 2026, à faire** (aperçu montré au propriétaire) :
-  - *Photo du panier déposé* : proposée seulement après « Livré » (pas « Livré et payé »), facultative, envoyée avec
-    la notification et visible dans l'espace client, effacée après 30 jours.
   - *Bon cadeau* : 30 €, 50 € ou libre, payé au livreur avec la prochaine commande de l'acheteur ; code donné tout
     de suite, actif une fois payé, **ou** si l'acheteur est livré le même week-end (ven.–dim.) que le bénéficiaire ;
     valable 1 an ; avoir sur le compte du bénéficiaire ; création aussi par l'équipe.

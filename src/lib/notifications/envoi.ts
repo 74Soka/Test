@@ -18,7 +18,13 @@ export function creerEnvoyeurPush(options: { cles: ClesVapid; sujet: string; fet
       try {
         const details = webpush.generateRequestDetails(
           { endpoint: abonnement.endpoint, keys: { p256dh: abonnement.p256dh, auth: abonnement.auth } },
-          JSON.stringify({ title: message.titre, body: message.corps, url: message.url, tag: message.tag }),
+          JSON.stringify({
+            title: message.titre,
+            body: message.corps,
+            url: message.url,
+            tag: message.tag,
+            ...(message.image ? { image: message.image } : {}),
+          }),
           {
             vapidDetails: { subject: options.sujet, publicKey: options.cles.publique, privateKey: options.cles.privee },
             TTL: 3600,

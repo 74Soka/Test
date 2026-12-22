@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PastilleNonAimes } from "@/components/champ-non-aimes";
+import { lirePhotosLivraison } from "@/lib/photos-livraison";
+import { PhotoLivraison } from "@/components/photo-livraison";
 import { exigerAdmin } from "@/lib/auth";
 import {
   lireAvisCommande,
@@ -37,7 +39,7 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
   await exigerAdmin();
   const { id } = await params;
   const { enregistree } = await searchParams;
-  const [commande, clients, secteurs, catalogue, fidelite, recompenses, parametres, avis, soldes] = await Promise.all([
+  const [commande, clients, secteurs, catalogue, fidelite, recompenses, parametres, avis, soldes, photos] = await Promise.all([
     lireCommande(id),
     listerClients(),
     listerSecteurs(),
@@ -47,7 +49,9 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
     lireParametresFidelite(),
     lireAvisCommande(id),
     listerSoldes(),
+    lirePhotosLivraison([id]),
   ]);
+  const photo = photos.get(id);
   const retour = `/livraisons?du=${commande.date_livraison}`;
 
   // Articles du formulaire : ceux proposés au catalogue (prix actuel) et ceux
@@ -130,6 +134,7 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
           · {commande.client.adresse}, {commande.client.commune}
         </p>
         <PastilleNonAimes liste={commande.client.non_aimes} />
+        {photo && <PhotoLivraison lien={photo.lien} legende="📸 Photo du panier déposé, envoyée au client" />}
 
         {commande.statut === "a_livrer" ? (
           <FormulaireCommande
