@@ -102,6 +102,19 @@ export function messageAnnonce(contenu: string | null, cloture: string | null): 
   };
 }
 
+/**
+ * Rappel du jeudi midi pour une commande habituelle créée toute seule : rien à faire,
+ * sauf pour sauter la semaine.
+ */
+export function messageRappelHabituel(prenom: string, jourLivraison: string, cloture: string): MessagePush {
+  return {
+    titre: "🧺 Votre panier arrive, vous n'avez rien à faire",
+    corps: `${prenom ? `${prenom}, v` : "V"}otre panier arrive ${jourLivraison}. Pas de panier cette semaine ? Appuyez ici avant ${cloture}.`,
+    url: "/espace",
+    tag: "rappel",
+  };
+}
+
 /** Rappel du jeudi : midi, puis dernier rappel le soir. */
 export function messageRappel(moment: "midi" | "soir", prenom: string, cloture: string): MessagePush {
   return moment === "midi"

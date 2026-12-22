@@ -26,6 +26,10 @@ import { CompositionPaniers, RecapCommande } from "./composants";
 import { RecetteSemaine } from "@/components/recette-semaine";
 import { ListeSupplements } from "@/components/supplements";
 import { lirePaniersPublics } from "@/lib/paniers-publics";
+import { lireCommandeHabituelle, lireRemplacementsEnAttente } from "@/lib/commande-habituelle";
+import { absenceLe } from "@/lib/domaine/habituelle";
+import { SauterProchainPanier } from "@/components/habituelle/absences";
+import { CarteRemplacement } from "@/components/habituelle/carte-remplacement";
 
 export const metadata: Metadata = { title: "Mon espace" };
 
@@ -82,7 +86,19 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
   if (situation.etat !== "client") redirect("/");
 
   const date = situation.prochaine_livraison;
-  const [catalogue, composition, commande, fidelite, recompenses, clePublique, sansAvis, monSolde, publics] = await Promise.all([
+  const [
+    catalogue,
+    composition,
+    commande,
+    fidelite,
+    recompenses,
+    clePublique,
+    sansAvis,
+    monSolde,
+    publics,
+    habituelle,
+    remplacements,
+  ] = await Promise.all([
     lireCatalogue(),
     lireComposition(lundiDeLaSemaine(date ?? aujourdhui())),
     situation.commande_id ? lireCommandeClient(situation.commande_id) : Promise.resolve(null),
@@ -92,7 +108,10 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
     livraisonSansAvis(),
     lireMonSolde(),
     lirePaniersPublics().catch(() => null),
+    lireCommandeHabituelle(situation.client_id),
+    lireRemplacementsEnAttente(situation.client_id),
   ]);
+  const habituelleActive = habituelle.existe && habituelle.actif;
   const suivante = prochaineRecompense(fidelite.solde, fidelite.niveau, recompenses);
   const peutCommander = situation.actif && situation.commandes_ouvertes && date !== null;
 
@@ -112,6 +131,14 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
             ✅ Commande enregistrée. Merci !
           </div>
         )}
+        {sp.habituelle === "ok" && (
+          <div role="status" className="rounded-2xl bg-feuille-50 px-4 py-3 font-medium text-feuille-900 ring-1 ring-feuille-600/30">
+            ✅ C&apos;est noté : votre panier arrivera chaque semaine, vous n&apos;avez plus rien à faire.
+          </div>
+        )}
+        {remplacements.map((r) => (
+          <CarteRemplacement key={r.id} {...r} />
+        ))}
         {situation.message_clients && <MessageInfo>{situation.message_clients}</MessageInfo>}
         {monSolde > 0 && (
           <p className="rounded-2xl bg-amber-50 px-4 py-3 font-medium text-amber-900 ring-1 ring-amber-200">
@@ -163,13 +190,24 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
           {commande ? (
             <>
               <p className="font-semibold text-marque-800">Votre commande</p>
+              {commande.automatique && (
+                <p className="text-sm font-medium text-feuille-800">🔁 Commandée toute seule : c&apos;est votre commande habituelle.</p>
+              )}
               <RecapCommande commande={commande} soldeCompte={monSolde} />
               {peutCommander && (
                 <div className="grid gap-2">
                   <LienBouton href="/espace/commander" taille="grand" className="w-full">
-                    Modifier ma commande
+                    {commande.automatique ? "Modifier cette semaine" : "Modifier ma commande"}
                   </LienBouton>
-                  <BoutonAnnuler commandeId={commande.id} />
+                  {commande.automatique ? (
+                    <BoutonAnnuler
+                      commandeId={commande.id}
+                      libelle="Pas de panier cette semaine"
+                      confirmation="Pas de panier cette semaine ? Votre commande habituelle reprendra la semaine suivante."
+                    />
+                  ) : (
+                    <BoutonAnnuler commandeId={commande.id} />
+                  )}
                 </div>
               )}
             </>
@@ -184,6 +222,51 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
             )
           )}
         </Carte>
+
+        {situation.actif &&
+          (habituelleActive && habituelle.existe ? (
+            <Carte aria-label="Ma commande habituelle" className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-titre text-xl text-feuille-800">✓ Panier chaque semaine</p>
+                <Link href="/espace/habituelle" className="text-sm font-semibold text-marque-800 underline">
+                  Modifier
+                </Link>
+              </div>
+              {habituelle.prochaineDate && habituelle.dejaCommandee ? (
+                <p className="text-stone-700">
+                  Vous avez déjà commandé pour le <strong>{formaterDate(habituelle.prochaineDate)}</strong> : nous gardons
+                  cette commande, votre panier habituel reprend ensuite tout seul.
+                </p>
+              ) : (
+                <>
+                  {habituelle.prochaineDate && !absenceLe(habituelle.absences, habituelle.prochaineDate) && (
+                    <p className="text-stone-700">
+                      Le suivant est commandé tout seul pour le <strong>{formaterDate(habituelle.prochaineDate)}</strong>.
+                    </p>
+                  )}
+                  <SauterProchainPanier
+                    clientId={null}
+                    prochaineDate={habituelle.prochaineDate}
+                    absences={habituelle.absences}
+                  />
+                </>
+              )}
+              <LienBouton href="/espace/habituelle#vacances" variante="secondaire" className="w-full">
+                Je pars en vacances
+              </LienBouton>
+            </Carte>
+          ) : (
+            <Carte aria-label="Commande habituelle" className="space-y-2">
+              <p className="font-titre text-xl text-marque-800">🔁 Votre panier chaque semaine, sans y penser</p>
+              <p className="text-stone-700">
+                Choisissez une fois votre panier : il arrive chaque semaine. Cela ne vous engage en rien, vous pouvez
+                sauter une semaine en un clic.
+              </p>
+              <LienBouton href="/espace/habituelle" className="w-full">
+                Découvrir la commande habituelle
+              </LienBouton>
+            </Carte>
+          ))}
 
         {/* Proposé à tous tant que ce téléphone n'est pas abonné (disparaît une fois activé) */}
         <ActivationNotifications clePublique={clePublique} variante="accueil" />

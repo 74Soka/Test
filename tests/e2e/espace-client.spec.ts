@@ -479,3 +479,83 @@ test("téléphone où le script ne tourne pas : l'inscription part quand même, 
 
   await contexte.close();
 });
+
+test("commande habituelle : le client la met en place, saute une semaine, et accepte un supplément au même prix", async ({
+  page,
+  request,
+}) => {
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.waitForLoadState("networkidle");
+  const invitation = page.getByRole("region", { name: "Commande habituelle" });
+  await capture(invitation, "13a-invitation-habituelle");
+  await invitation.getByRole("link", { name: "Découvrir la commande habituelle" }).click();
+  await page.waitForURL("**/espace/habituelle");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText("Vous n'avez plus rien à faire !")).toBeVisible();
+  await expect(page.getByText(/Cela ne vous engage en rien/)).toBeVisible();
+
+  // Panier 30 € et des kakis chaque semaine
+  await page.getByRole("button", { name: "Ajouter un Panier 30 €" }).click();
+  await page.getByRole("button", { name: "Ajouter un Kakis BIO (1 barquette)" }).click();
+  await expect(page.getByText("35 €", { exact: true })).toBeVisible();
+  await capture(page, "13b-formulaire-habituelle");
+  await page.getByRole("button", { name: "Recevoir mon panier chaque semaine" }).click();
+  await page.waitForURL("**/espace?habituelle=ok");
+  await expect(page.getByText(/votre panier arrivera chaque semaine/)).toBeVisible();
+  const carte = page.getByRole("region", { name: "Ma commande habituelle" });
+  await expect(carte.getByText("✓ Panier chaque semaine")).toBeVisible();
+  await capture(carte, "13c-carte-habituelle");
+
+  // Elle a déjà commandé pour la prochaine livraison : on garde sa commande
+  await expect(carte.getByText(/Vous avez déjà commandé pour le/)).toBeVisible();
+
+  // Vacances dans 3 semaines… puis finalement non
+  const jour = new Date();
+  jour.setDate(jour.getDate() + 21 - ((jour.getDay() + 6) % 7));
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const semaine = iso(jour);
+  const finDeSemaine = iso(new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() + 6));
+  await carte.getByRole("link", { name: "Je pars en vacances" }).click();
+  await page.waitForURL("**/espace/habituelle**");
+  await page.waitForLoadState("networkidle");
+  const vacances = page.getByRole("region", { name: "Je pars en vacances" });
+  await vacances.getByLabel("Pas de panier du").fill(semaine);
+  await vacances.getByLabel("jusqu'au").fill(finDeSemaine);
+  await vacances.getByRole("button", { name: "Enregistrer mes vacances" }).click();
+  await expect(vacances.getByText(/✓ C'est noté/)).toBeVisible();
+  await capture(vacances, "13c2-vacances");
+  await vacances.getByRole("button", { name: /^Supprimer : / }).click();
+  await expect(vacances.getByRole("list", { name: "Absences prévues" })).toBeHidden();
+
+  // Dimanche 18 h (pour cette semaine-là) : les kakis ne sont plus de saison ; la commande est
+  // créée sans eux et un supplément au même prix est proposé
+  const r = await request.post(`${FAUX}/test/commandes-habituelles`, {
+    data: { semaine, retirer: "Kakis BIO (1 barquette)" },
+  });
+  expect((await r.json()).creees).toBe(1);
+  await page.goto("/espace");
+  await page.waitForLoadState("networkidle");
+  const proposition = page.getByRole("region", { name: "Proposition : Haricots verts BIO (500 g)" });
+  await expect(proposition.getByText(/ça ne vous coûtera pas plus cher/)).toBeVisible();
+  await capture(proposition, "13d-proposition-remplacement");
+  await proposition.getByRole("button", { name: "Oui, je veux : Haricots verts BIO (500 g)" }).click();
+  await expect(proposition).toBeHidden();
+  await page.goto("/espace/commandes");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText(/1 × Haricots verts/)).toBeVisible();
+  await expect(page.getByText(/Kakis/)).toHaveCount(0);
+  await deconnexionClient(page);
+
+  // L'équipe voit la commande habituelle sur la fiche
+  await connexion(page, ADMIN.email, ADMIN.motDePasse);
+  await page.waitForURL("**/livraisons**");
+  await page.goto("/clients");
+  await page.getByLabel("Rechercher un client").fill("emma dubois");
+  await page.getByRole("link", { name: /Emma Dubois/ }).click();
+  const fiche = page.getByRole("region", { name: "Commande habituelle" });
+  await expect(fiche.getByText("🔁 Panier chaque semaine")).toBeVisible();
+  await expect(fiche.getByText(/1 × Panier 30 €/)).toBeVisible();
+  await capture(fiche, "13e-fiche-equipe");
+});

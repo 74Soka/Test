@@ -189,7 +189,7 @@ export async function listerArticles(options: { actifsSeulement?: boolean } = {}
 }
 export type Article = Awaited<ReturnType<typeof listerArticles>>[number];
 
-const CHAMPS_COMMANDE = `id, client_id, date_livraison, statut, livree_le, notes, source, secteur_id, payee, montant_recu_centimes, mode_paiement, recu_cheque_centimes, recu_especes_centimes,
+const CHAMPS_COMMANDE = `id, client_id, date_livraison, statut, livree_le, notes, source, automatique, secteur_id, payee, montant_recu_centimes, mode_paiement, recu_cheque_centimes, recu_especes_centimes,
   client:clients(id, nom, prenom, adresse, complement_adresse, code_postal, commune, telephone, secteur_id, notes_livraison, non_aimes, actif),
   lignes:lignes_commande(article_id, libelle, categorie, quantite, prix_unitaire_centimes, quantite_complement),
   recompenses:recompenses_utilisees(id, recompense_id, nom, cout_tampons, cadeaux(article_id, libelle, categorie, quantite))` as const;

@@ -288,12 +288,18 @@ l'application.
   Saisie libre avec suggestions dès les premières lettres et liste à cocher des produits des compositions de l'année
   (`src/lib/domaine/non-aimes.ts`, `src/components/champ-non-aimes.tsx`). Équipe : champ dans le formulaire client ;
   « 🚫 N'aime pas : … » en rouge sur la fiche, la commande, les livraisons et la tournée.
+- [x] **Commande habituelle** (`20261215000000_commande_habituelle.sql`, appliquée ; tâche pg_cron
+  `commandes-habituelles`, dimanche 16 h et 17 h UTC, active seulement à 18 h à Paris) : tables
+  `commandes_habituelles`, `lignes_habituelles`, `absences_habituelles`, `remplacements_proposes`, colonne
+  `commandes.automatique`. `prive.creer_commandes_habituelles(semaine)` crée la commande de la semaine suivante (jour du
+  secteur, via `enregistrer_commande`, cadeaux de parrainage compris) ; rien si commandes fermées, absence, ou commande
+  déjà passée cette semaine ; erreur rangée dans `derniere_erreur` (affichée sur la fiche). Supplément devenu inactif :
+  retiré, et `prive.remplacant_meme_prix` propose un supplément actif du même prix (hors « je n'aime pas »), accepté en
+  un appui sur l'accueil. Client : `/espace/habituelle` (texte « Vous n'avez plus rien à faire ! … »), carte d'accueil
+  (« Pas de panier le … », vacances, « Pas de panier cette semaine » sur la commande automatique). Équipe :
+  `/clients/[id]/habituelle`, carte sur la fiche, « 🔁 habituelle » dans les livraisons. Rappel du jeudi midi « vous
+  n'avez rien à faire » (`rappels_habituels_a_envoyer`). Erreurs PN060–PN062. Essai e2e : `POST /test/commandes-habituelles`.
 - [ ] **Validés le 22 décembre 2026, à faire** (aperçu montré au propriétaire) :
-  - *Commande habituelle* (sans engagement) : créée chaque **dimanche 18 h** pour la semaine suivante, modifiable
-    jusqu'au vendredi 12 h ; « Pas de panier cette semaine », « Je pars en vacances » ; texte « Vous n'avez plus rien
-    à faire, votre panier arrivera chaque semaine, cela ne vous engage en rien… » ; activable par l'équipe pour un
-    client sans compte. Supplément plus de saison : retiré, et on propose en un appui un **supplément du même prix**
-    avec une phrase accrocheuse (« ça ne vous coûtera pas plus cher ») ; aucun s'il n'y en a pas.
   - *Photo du panier déposé* : proposée seulement après « Livré » (pas « Livré et payé »), facultative, envoyée avec
     la notification et visible dans l'espace client, effacée après 30 jours.
   - *Bon cadeau* : 30 €, 50 € ou libre, payé au livreur avec la prochaine commande de l'acheteur ; code donné tout

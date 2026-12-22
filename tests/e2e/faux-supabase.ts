@@ -40,6 +40,9 @@ const RELATIONS: Record<string, { type: "many" | "one"; fk: string }> = {
   "mouvements_compte>commandes": { type: "one", fk: "commande_id" },
   "compositions>articles": { type: "one", fk: "article_id" },
   "tampons>clients": { type: "one", fk: "filleul_id" },
+  "lignes_habituelles>articles": { type: "one", fk: "article_id" },
+  "remplacements_proposes>articles": { type: "one", fk: "propose_article_id" },
+  "clients>secteurs": { type: "one", fk: "secteur_id" },
 };
 
 function b64url(o: unknown) {
@@ -353,7 +356,13 @@ async function traiter(req: http.IncomingMessage, url: URL, db: PoolClient): Pro
     // Fonction qui renvoie plusieurs lignes : un tableau d'objets, comme PostgREST
     if (ensemble) return repondre(res, 200, (await db.query(`select * from ${appel}`, noms.map(valeur))).rows);
     const r = await db.query(`select ${appel} as r`, noms.map(valeur));
-    return repondre(res, 200, r.rows[0].r);
+    const v = r.rows[0].r;
+    // Une date seule (type date) : « AAAA-MM-JJ », comme PostgREST
+    if (v instanceof Date) {
+      const deux = (n: number) => String(n).padStart(2, "0");
+      return repondre(res, 200, `${v.getFullYear()}-${deux(v.getMonth() + 1)}-${deux(v.getDate())}`);
+    }
+    return repondre(res, 200, v);
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
@@ -481,6 +490,19 @@ async function demarrer() {
       if (url.pathname === "/test/annonces-dues") {
         await pool.query("update public.annonces_programmees set prevue_le = now() - interval '1 minute'");
         return repondre(res, 200, { ok: true });
+      }
+      // Essais : « on est dimanche 18 h », les commandes habituelles de la semaine donnée sont créées
+      if (url.pathname === "/test/commandes-habituelles") {
+        const corps = await lireCorps(req);
+        // « retirer » : un supplément qui n'est plus de saison au moment de la création
+        const retirer = typeof corps?.retirer === "string" ? corps.retirer : null;
+        if (retirer) await pool.query("update public.articles set actif = false where nom = $1", [retirer]);
+        try {
+          const { rows } = await pool.query("select prive.creer_commandes_habituelles($1::date) as n", [corps?.semaine ?? null]);
+          return repondre(res, 200, { creees: rows[0].n });
+        } finally {
+          if (retirer) await pool.query("update public.articles set actif = true where nom = $1", [retirer]);
+        }
       }
       if (url.pathname === "/test/jeton-robot") {
         return repondre(res, 200, (await pool.query("select jeton from prive.parametres_robot")).rows[0]);

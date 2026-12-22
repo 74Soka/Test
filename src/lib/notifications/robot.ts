@@ -1,14 +1,14 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { formaterEcheance } from "@/lib/domaine/dates";
+import { formaterDate, formaterEcheance } from "@/lib/domaine/dates";
 import { configSupabase } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
 import { origineDuSite } from "@/lib/site";
 import { clesDeNetlify } from "./cles-env";
 import { creerEnvoyeurBrevo } from "@/lib/emails/brevo";
 import { creerEnvoyeurPush, type ClesVapid } from "./envoi";
-import { messageAnnonce, messageRappel } from "./messages";
+import { messageAnnonce, messageRappel, messageRappelHabituel } from "./messages";
 import { NOMS_JOURS } from "@/lib/domaine/dates";
 
 /**
@@ -43,12 +43,26 @@ export async function envoyerRappels(jeton: string, moment: Moment): Promise<{ r
   const { url, cle } = configSupabase();
   const supabase = createClient<Database>(url, cle, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const { data: lignes, error } = await supabase.rpc("rappels_a_envoyer", { p_jeton: jeton, p_moment: moment });
+  const { data: aCommander, error } = await supabase.rpc("rappels_a_envoyer", { p_jeton: jeton, p_moment: moment });
   if (error) {
     if (error.code === "42501") throw new JetonRefuse();
     throw new Error(error.message);
   }
-  if (!lignes?.length) return { rappels: 0, envoyes: 0 };
+  // Commandes habituelles déjà créées : un seul rappel, à midi (« rien à faire »)
+  let habituels: typeof aCommander = [];
+  if (moment === "midi") {
+    const r = await supabase.rpc("rappels_habituels_a_envoyer", { p_jeton: jeton });
+    if (r.error) throw new Error(r.error.message);
+    habituels = r.data ?? [];
+  }
+  const lignes = [
+    ...(aCommander ?? []).map((l) => ({ ...l, message: messageRappel(moment, l.prenom, formaterEcheance(l.cloture)) })),
+    ...habituels.map((l) => ({
+      ...l,
+      message: messageRappelHabituel(l.prenom, formaterDate(l.date_livraison), formaterEcheance(l.cloture)),
+    })),
+  ];
+  if (!lignes.length) return { rappels: 0, envoyes: 0 };
 
   const origine = await origineDuSite();
   const envoyeur = creerEnvoyeurPush({
@@ -58,7 +72,7 @@ export async function envoyerRappels(jeton: string, moment: Moment): Promise<{ r
 
   const resultats = await Promise.all(
     lignes.map(async (l) => {
-      const r = await envoyeur.envoyer(l, messageRappel(moment, l.prenom, formaterEcheance(l.cloture)));
+      const r = await envoyeur.envoyer(l, l.message);
       if (r === "expire") await supabase.rpc("supprimer_abonnement_robot", { p_jeton: jeton, p_endpoint: l.endpoint });
       return r;
     }),

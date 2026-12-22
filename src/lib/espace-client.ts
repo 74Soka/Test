@@ -57,7 +57,7 @@ export async function lireComposition(lundi: DateIso) {
   };
 }
 
-const CHAMPS_COMMANDE = `id, date_livraison, statut, livree_le, notes, source,
+const CHAMPS_COMMANDE = `id, date_livraison, statut, livree_le, notes, source, automatique,
   lignes:lignes_commande(article_id, libelle, categorie, quantite, prix_unitaire_centimes),
   recompenses:recompenses_utilisees(id, recompense_id, nom, cout_tampons, type, cadeaux(article_id, libelle, categorie, quantite))` as const;
 

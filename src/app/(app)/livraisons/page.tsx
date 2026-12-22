@@ -247,6 +247,9 @@ export default async function PageLivraisons({ searchParams }: PageProps<"/livra
                                 {c.source === "client" && (
                                   <span className="ml-2 align-middle text-xs font-semibold text-sky-800">🌐 en ligne</span>
                                 )}
+                                {c.automatique && (
+                                  <span className="ml-2 align-middle text-xs font-semibold text-feuille-800">🔁 habituelle</span>
+                                )}
                               </span>
                               <span className="block text-sm text-stone-600">
                                 {c.client.adresse}, {c.client.commune}

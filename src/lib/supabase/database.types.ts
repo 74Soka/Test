@@ -48,6 +48,38 @@ export type Database = {
         }
         Relationships: []
       }
+      absences_habituelles: {
+        Row: {
+          au: string
+          client_id: string
+          created_at: string
+          du: string
+          id: string
+        }
+        Insert: {
+          au: string
+          client_id: string
+          created_at?: string
+          du: string
+          id?: string
+        }
+        Update: {
+          au?: string
+          client_id?: string
+          created_at?: string
+          du?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "absences_habituelles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "commandes_habituelles"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
       annonces_programmees: {
         Row: {
           prevue_le: string
@@ -319,6 +351,7 @@ export type Database = {
       }
       commandes: {
         Row: {
+          automatique: boolean
           ordre_tournee: number | null
           payee: boolean | null
           client_id: string
@@ -338,6 +371,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          automatique?: boolean
           ordre_tournee?: number | null
           payee?: boolean | null
           client_id: string
@@ -357,6 +391,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          automatique?: boolean
           ordre_tournee?: number | null
           payee?: boolean | null
           client_id?: string
@@ -403,6 +438,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "fidelite_clients"
             referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      commandes_habituelles: {
+        Row: {
+          actif: boolean
+          client_id: string
+          created_at: string
+          derniere_erreur: string | null
+          derniere_semaine: string | null
+          updated_at: string
+        }
+        Insert: {
+          actif?: boolean
+          client_id: string
+          created_at?: string
+          derniere_erreur?: string | null
+          derniere_semaine?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actif?: boolean
+          client_id?: string
+          created_at?: string
+          derniere_erreur?: string | null
+          derniere_semaine?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commandes_habituelles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -583,6 +653,39 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "commandes"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      lignes_habituelles: {
+        Row: {
+          article_id: string
+          client_id: string
+          quantite: number
+        }
+        Insert: {
+          article_id: string
+          client_id: string
+          quantite: number
+        }
+        Update: {
+          article_id?: string
+          client_id?: string
+          quantite?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lignes_habituelles_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lignes_habituelles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "commandes_habituelles"
+            referencedColumns: ["client_id"]
           },
         ]
       }
@@ -975,6 +1078,51 @@ export type Database = {
           },
         ]
       }
+      remplacements_proposes: {
+        Row: {
+          commande_id: string
+          created_at: string
+          id: string
+          propose_article_id: string
+          repondu_le: string | null
+          reponse: string | null
+          retire_libelle: string
+        }
+        Insert: {
+          commande_id: string
+          created_at?: string
+          id?: string
+          propose_article_id: string
+          repondu_le?: string | null
+          reponse?: string | null
+          retire_libelle: string
+        }
+        Update: {
+          commande_id?: string
+          created_at?: string
+          id?: string
+          propose_article_id?: string
+          repondu_le?: string | null
+          reponse?: string | null
+          retire_libelle?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remplacements_proposes_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: false
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remplacements_proposes_propose_article_id_fkey"
+            columns: ["propose_article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       secteur_communes: {
         Row: {
           code_insee: string
@@ -1280,6 +1428,10 @@ export type Database = {
           url: string
         }[]
       }
+      arreter_commande_habituelle: {
+        Args: { p_client_id?: string }
+        Returns: undefined
+      }
       emails_a_envoyer: {
         Args: { p_jeton: string }
         Returns: {
@@ -1365,6 +1517,10 @@ export type Database = {
         Args: { p_liste: string[] }
         Returns: string[]
       }
+      noter_absence_habituelle: {
+        Args: { p_au: string; p_client_id?: string; p_du: string }
+        Returns: Json
+      }
       noter_consentement_sms: {
         Args: { p_accord: boolean; p_source?: string }
         Returns: undefined
@@ -1416,13 +1572,34 @@ export type Database = {
           prenom: string
         }[]
       }
+      rappels_habituels_a_envoyer: {
+        Args: { p_jeton: string }
+        Returns: {
+          auth: string
+          client_id: string
+          cloture: string
+          date_livraison: string
+          endpoint: string
+          p256dh: string
+          prenom: string
+        }[]
+      }
+      repondre_remplacement: {
+        Args: { p_accepte: boolean; p_id: string }
+        Returns: undefined
+      }
       reserver_annonce: { Args: { p_semaine: string }; Returns: boolean }
       reserver_notifications: {
         Args: { p_commandes: string[]; p_type: Database["public"]["Enums"]["type_notification"] }
         Returns: string[]
       }
+      semaine_habituelle_suivante: { Args: never; Returns: string }
       supprimer_abonnement_push: { Args: { p_endpoint: string }; Returns: undefined }
       supprimer_abonnement_robot: { Args: { p_endpoint: string; p_jeton: string }; Returns: undefined }
+      supprimer_absence_habituelle: {
+        Args: { p_absence_id: string }
+        Returns: undefined
+      }
       supprimer_mon_compte: { Args: never; Returns: undefined }
       traiter_avis: { Args: { p_commande_id: string; p_traite: boolean }; Returns: undefined }
       verifier_code_parrainage: { Args: { p_code: string }; Returns: boolean }
@@ -1434,6 +1611,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      enregistrer_commande_habituelle: {
+        Args: { p_client_id?: string; p_lignes: Json }
+        Returns: undefined
       }
       enregistrer_commande: {
         Args: {

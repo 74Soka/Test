@@ -36,6 +36,8 @@ import { BoutonActivite } from "./bouton-activite";
 import { CarteFidelite } from "./carte-fidelite";
 import { CompteClient } from "./compte-client";
 import { formaterCode } from "@/lib/domaine/parrainage";
+import { lireCommandeHabituelle } from "@/lib/commande-habituelle";
+import { absenceLe } from "@/lib/domaine/habituelle";
 
 export const metadata: Metadata = { title: "Fiche client" };
 
@@ -48,8 +50,16 @@ const COULEUR_STATUT: Record<Statut, "orange" | "vert" | "gris"> = {
 export default async function PageClient({ params }: PageProps<"/clients/[id]">) {
   await exigerAdmin();
   const { id } = await params;
-  const [{ client, parrain, filleuls, commandes }, secteurs, fidelite, recompenses, parametres, compteEnLigne, compte] =
-    await Promise.all([
+  const [
+    { client, parrain, filleuls, commandes },
+    secteurs,
+    fidelite,
+    recompenses,
+    parametres,
+    compteEnLigne,
+    compte,
+    habituelle,
+  ] = await Promise.all([
       lireClient(id),
       listerSecteurs(),
       lireFideliteClient(id),
@@ -57,6 +67,7 @@ export default async function PageClient({ params }: PageProps<"/clients/[id]">)
       lireParametresFidelite(),
       aUnCompteEnLigne(id),
       lireCompteClient(id),
+      lireCommandeHabituelle(id),
     ]);
   const telephones = compteEnLigne ? await compterTelephonesNotifies(id) : 0;
   const secteur = secteurs.find((s) => s.id === client.secteur_id);
@@ -139,6 +150,55 @@ export default async function PageClient({ params }: PageProps<"/clients/[id]">)
         )}
 
         <CompteClient clientId={id} solde={compte.solde} mouvements={compte.mouvements} />
+
+        <Carte aria-label="Commande habituelle" className="space-y-2">
+          <TitreSection
+            action={
+              <Link href={`/clients/${id}/habituelle`} className="text-sm font-semibold text-marque-800 underline">
+                {habituelle.existe && habituelle.actif ? "Modifier" : "Mettre en place"}
+              </Link>
+            }
+          >
+            Commande habituelle
+          </TitreSection>
+          {habituelle.existe && habituelle.actif ? (
+            <>
+              <p className="font-semibold text-feuille-800">🔁 Panier chaque semaine</p>
+              <p>
+                {habituelle.lignes
+                  .map((l) => `${l.quantite} × ${l.nom}${l.actif ? "" : " (plus proposé)"}`)
+                  .join(", ")}
+              </p>
+              {habituelle.prochaineDate && (
+                <p className="text-stone-700">
+                  {habituelle.dejaCommandee
+                    ? `Déjà commandé pour le ${formaterDate(habituelle.prochaineDate)} : pas de commande automatique cette semaine-là.`
+                    : absenceLe(habituelle.absences, habituelle.prochaineDate)
+                    ? `Pas de panier le ${formaterDate(habituelle.prochaineDate)} (absent).`
+                    : `Prochaine création dimanche 18 h, pour le ${formaterDate(habituelle.prochaineDate)}.`}
+                </p>
+              )}
+              {habituelle.absences.length > 0 && (
+                <p className="text-sm text-stone-600">
+                  Absent :{" "}
+                  {habituelle.absences
+                    .map((a) => (a.du === a.au ? formaterDateCourte(a.du) : `${formaterDateCourte(a.du)} → ${formaterDateCourte(a.au)}`))
+                    .join(", ")}
+                </p>
+              )}
+              {habituelle.derniereErreur && (
+                <p className="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-800 ring-1 ring-red-200">
+                  ⚠️ Dernière commande automatique impossible : {habituelle.derniereErreur}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-stone-600">
+              {habituelle.existe ? "Arrêtée." : "Pas de commande habituelle."} Elle crée toute seule la commande de la
+              semaine suivante, chaque dimanche à 18 h.
+            </p>
+          )}
+        </Carte>
 
         <CarteFidelite clientId={id} fidelite={fidelite} recompenses={recompenses} parametres={parametres} />
 

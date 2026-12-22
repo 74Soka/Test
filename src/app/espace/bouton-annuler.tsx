@@ -5,7 +5,15 @@ import { useState, useTransition } from "react";
 import { annulerMaCommande } from "./actions";
 import { Bouton, MessageErreur } from "@/components/ui";
 
-export function BoutonAnnuler({ commandeId }: { commandeId: string }) {
+export function BoutonAnnuler({
+  commandeId,
+  libelle = "Annuler ma commande",
+  confirmation = "Annuler votre commande de cette semaine ?",
+}: {
+  commandeId: string;
+  libelle?: string;
+  confirmation?: string;
+}) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -17,7 +25,7 @@ export function BoutonAnnuler({ commandeId }: { commandeId: string }) {
         className="w-full"
         disabled={enCours}
         onClick={() => {
-          if (!window.confirm("Annuler votre commande de cette semaine ?")) return;
+          if (!window.confirm(confirmation)) return;
           demarrer(async () => {
             const r = await annulerMaCommande(commandeId);
             if (!r.ok) return setErreur(r.erreur);
@@ -25,7 +33,7 @@ export function BoutonAnnuler({ commandeId }: { commandeId: string }) {
           });
         }}
       >
-        {enCours ? "Annulation…" : "Annuler ma commande"}
+        {enCours ? "Annulation…" : libelle}
       </Bouton>
     </div>
   );
