@@ -283,6 +283,48 @@ test("l'équipe publie la composition et un message, que les clients voient", as
   await expect(page.getByText("✓ Enregistré")).toBeVisible();
 });
 
+test("ce que je n'aime pas : le client tape ou coche, l'équipe le voit en rouge et peut le changer", async ({ page }) => {
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.goto("/espace/compte");
+  await page.waitForLoadState("networkidle");
+  const carte = page.getByRole("region", { name: "Ce que je n'aime pas" });
+  await expect(carte.getByText("Rien pour l'instant : vous aimez tout !")).toBeVisible();
+
+  // Elle tape « rad » : le site propose « Radis » (tiré des paniers)
+  await carte.getByLabel("Ajouter un produit").fill("rad");
+  await capture(carte, "12a-suggestion-rad");
+  await carte.getByRole("list", { name: "Suggestions" }).getByRole("button", { name: "Radis" }).click();
+  await expect(carte.getByText("✓ Enregistré")).toBeVisible();
+  // Elle coche dans la liste
+  await carte.getByRole("button", { name: "Choisir dans la liste des produits de nos paniers" }).click();
+  await carte.getByRole("checkbox", { name: "Chou-fleur" }).check();
+  await expect(carte.getByRole("button", { name: "Retirer Chou-fleur" })).toBeVisible();
+  // Un produit qui n'est pas dans les paniers, en texte libre
+  await carte.getByLabel("Ajouter un produit").fill("Céleri");
+  await carte.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(carte.getByRole("button", { name: "Retirer Céleri" })).toBeVisible();
+  await expect(carte.getByText("✓ Enregistré")).toBeVisible();
+  await capture(carte, "12-ce-que-je-n-aime-pas");
+  await page.reload();
+  await expect(carte.getByRole("list", { name: "Produits que je n'aime pas" })).toHaveText(/Radis.*Chou-fleur.*Céleri/);
+  await deconnexionClient(page);
+
+  // L'équipe le voit en rouge sur la fiche, et retire « céleri »
+  await connexion(page, ADMIN.email, ADMIN.motDePasse);
+  await page.waitForURL("**/livraisons**");
+  await page.goto("/clients");
+  await page.getByLabel("Rechercher un client").fill("emma dubois");
+  await page.getByRole("link", { name: /Emma Dubois/ }).click();
+  await expect(page.getByText("🚫 N'aime pas : radis, chou-fleur, céleri")).toBeVisible();
+  await capture(page.getByText("🚫 N'aime pas : radis, chou-fleur, céleri"), "12b-n-aime-pas-equipe");
+  await page.getByRole("link", { name: "Modifier" }).first().click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Retirer Céleri" }).click();
+  await page.getByRole("button", { name: /^Enregistrer/ }).click();
+  await expect(page.getByText("🚫 N'aime pas : radis, chou-fleur")).toBeVisible();
+});
+
 test("page publique des paniers, sans compte : composition, suppléments, livraisons et numéro", async ({ page }) => {
   await page.goto("/paniers");
   await expect(page).toHaveURL(/\/paniers$/);

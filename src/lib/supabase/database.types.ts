@@ -219,6 +219,7 @@ export type Database = {
           lat: number | null
           lng: number | null
           nom: string
+          non_aimes: string[]
           notes_livraison: string | null
           parrain_id: string | null
           prenom: string
@@ -245,6 +246,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           nom: string
+          non_aimes?: string[]
           notes_livraison?: string | null
           parrain_id?: string | null
           prenom?: string
@@ -273,6 +275,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           nom?: string
+          non_aimes?: string[]
           notes_livraison?: string | null
           parrain_id?: string | null
           prenom?: string
@@ -1358,6 +1361,10 @@ export type Database = {
         Returns: undefined
       }
       fidelite_publique: { Args: never; Returns: Json }
+      changer_mes_non_aimes: {
+        Args: { p_liste: string[] }
+        Returns: string[]
+      }
       noter_consentement_sms: {
         Args: { p_accord: boolean; p_source?: string }
         Returns: undefined

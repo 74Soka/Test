@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PastilleNonAimes } from "@/components/champ-non-aimes";
 import { exigerAdmin } from "@/lib/auth";
 import {
   lireAvisCommande,
@@ -128,6 +129,7 @@ export default async function PageCommande({ params, searchParams }: PageProps<"
           </Link>{" "}
           · {commande.client.adresse}, {commande.client.commune}
         </p>
+        <PastilleNonAimes liste={commande.client.non_aimes} />
 
         {commande.statut === "a_livrer" ? (
           <FormulaireCommande

@@ -282,14 +282,18 @@ l'application.
   saisi dans Réglages → Commandes en ligne. Après un avis de 4 ou 5 étoiles (`NOTE_MIN_AVIS_GOOGLE`), l'écran
   « Merci » propose « ⭐ Laisser un avis Google » ; lien vide = rien. Le propriétaire n'a pas encore de fiche Google
   Business Profile (gratuite) : le bouton reste caché jusque-là.
+- [x] **Ce que je n'aime pas** (`20261214000000_produits_non_aimes.sql`, appliquée) : `clients.non_aimes text[]`
+  (nettoyée par le déclencheur `prive.normaliser_non_aimes` : espaces, doublons, 30 × 40 caractères, PN058).
+  Client : Mon compte, enregistré à chaque changement (`public.changer_mes_non_aimes`, PN059 si compte non relié).
+  Saisie libre avec suggestions dès les premières lettres et liste à cocher des produits des compositions de l'année
+  (`src/lib/domaine/non-aimes.ts`, `src/components/champ-non-aimes.tsx`). Équipe : champ dans le formulaire client ;
+  « 🚫 N'aime pas : … » en rouge sur la fiche, la commande, les livraisons et la tournée.
 - [ ] **Validés le 22 décembre 2026, à faire** (aperçu montré au propriétaire) :
   - *Commande habituelle* (sans engagement) : créée chaque **dimanche 18 h** pour la semaine suivante, modifiable
     jusqu'au vendredi 12 h ; « Pas de panier cette semaine », « Je pars en vacances » ; texte « Vous n'avez plus rien
     à faire, votre panier arrivera chaque semaine, cela ne vous engage en rien… » ; activable par l'équipe pour un
     client sans compte. Supplément plus de saison : retiré, et on propose en un appui un **supplément du même prix**
     avec une phrase accrocheuse (« ça ne vous coûtera pas plus cher ») ; aucun s'il n'y en a pas.
-  - *Je n'aime pas* : texte libre avec suggestions dès les premières lettres + liste à cocher tirée des produits des
-    compositions ; visible en rouge par l'équipe (livraisons, tournée) ; remplissable par l'équipe.
   - *Photo du panier déposé* : proposée seulement après « Livré » (pas « Livré et payé »), facultative, envoyée avec
     la notification et visible dans l'espace client, effacée après 30 jours.
   - *Bon cadeau* : 30 €, 50 € ou libre, payé au livreur avec la prochaine commande de l'acheteur ; code donné tout

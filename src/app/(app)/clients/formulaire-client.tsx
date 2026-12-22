@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { enregistrerClient, type DonneesClient } from "./actions";
 import { Carte as CarteOsm } from "@/components/carte";
+import { ChampNonAimes } from "@/components/champ-non-aimes";
 import { ChoixClient, type ClientChoisissable } from "@/components/choix-client";
 import { RechercheAdresse } from "@/components/recherche-adresse";
 import { Bouton, Carte, Champ, MessageErreur, MessageInfo, PointCouleur, ZoneTexte, cx } from "@/components/ui";
@@ -31,11 +32,14 @@ export function FormulaireClient({
   initial,
   secteurs,
   clients,
+  produits,
 }: {
   id?: string;
   initial: DonneesClient;
   secteurs: SecteurFormulaire[];
   clients: ClientChoisissable[];
+  /** Produits des paniers, proposés pour « Ce que je n'aime pas » */
+  produits: string[];
 }) {
   const [donnees, setDonnees] = useState<DonneesClient>(initial);
   const [rechercheOuverte, setRechercheOuverte] = useState(!initial.adresse);
@@ -302,6 +306,16 @@ export function FormulaireClient({
           onChange={(e) => maj({ notesLivraison: e.target.value })}
           placeholder="Code portail, où déposer le panier, chien…"
         />
+      </Carte>
+
+      <Carte className="space-y-2">
+        <h2 className="font-semibold">Ce que le client n&apos;aime pas</h2>
+        <ChampNonAimes
+          valeur={donnees.nonAimes ?? []}
+          onChange={(liste) => maj({ nonAimes: liste })}
+          produits={produits}
+        />
+        {champs.nonAimes && <p className="text-sm font-medium text-red-700">{champs.nonAimes}</p>}
       </Carte>
 
       <Carte>

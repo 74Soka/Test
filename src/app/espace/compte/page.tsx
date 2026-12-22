@@ -11,15 +11,18 @@ import { ActivationNotifications } from "../notifications";
 import { FormulaireCoordonnees } from "./formulaire-coordonnees";
 import { ConsentementSms } from "./consentement-sms";
 import { MonSolde } from "./mon-solde";
+import { MesNonAimes } from "./non-aimes";
+import { lireProduitsDesPaniers } from "@/lib/non-aimes";
 
 export const metadata: Metadata = { title: "Mon compte" };
 
 export default async function PageCompte() {
   const { situation, utilisateur } = await exigerClientRelie();
-  const [fiche, clePublique, compte] = await Promise.all([
+  const [fiche, clePublique, compte, produits] = await Promise.all([
     lireMaFiche(situation.client_id),
     clePubliqueVapid(),
     lireMonCompte(),
+    lireProduitsDesPaniers(),
   ]);
 
   return (
@@ -52,6 +55,11 @@ export default async function PageCompte() {
             telephone={fiche?.telephone ? formaterTelephone(fiche.telephone) : ""}
             notesLivraison={fiche?.notes_livraison ?? ""}
           />
+        </Carte>
+
+        <Carte aria-label="Ce que je n'aime pas">
+          <TitreSection>Ce que je n&apos;aime pas</TitreSection>
+          <MesNonAimes initial={fiche?.non_aimes ?? []} produits={produits} />
         </Carte>
 
         <ActivationNotifications clePublique={clePublique} variante="compte" />

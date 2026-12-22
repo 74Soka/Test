@@ -129,6 +129,7 @@ export default async function PageTournee({ searchParams }: PageProps<"/tournee"
             commune: c.client.commune,
             telephone: c.client.telephone,
             notesLivraison: c.client.notes_livraison,
+            nonAimes: c.client.non_aimes,
             notesCommande: c.notes,
             position: c.client.lat !== null && c.client.lng !== null ? { lat: c.client.lat, lng: c.client.lng } : null,
             contenu: resumeLignes(c.lignes) || "Récompense seule",

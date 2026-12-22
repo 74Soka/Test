@@ -16,6 +16,7 @@ import {
   type EvenementCommande,
 } from "@/lib/emails";
 import { formaterEcheance } from "@/lib/domaine/dates";
+import { LONGUEUR_MAX_PRODUIT, MAX_NON_AIMES } from "@/lib/domaine/non-aimes";
 import { TELEPHONE_COMMANDES } from "@/lib/paniers-publics";
 import { messageErreur, type Resultat } from "@/lib/erreurs";
 import { lireCommandeClient, lireMonSolde } from "@/lib/espace-client";
@@ -388,4 +389,20 @@ export async function changerMonConsentementSms(accord: boolean): Promise<Result
   if (error) return { ok: false, erreur: messageErreur(error) };
   revalidatePath("/espace/compte");
   return { ok: true };
+}
+
+const schemaNonAimes = z
+  .array(z.string().trim().max(LONGUEUR_MAX_PRODUIT, `${LONGUEUR_MAX_PRODUIT} caractères au plus par produit.`))
+  .max(MAX_NON_AIMES, `${MAX_NON_AIMES} produits au plus.`);
+
+/** « Ce que je n'aime pas » : le client enregistre sa liste (nettoyée par la base). */
+export async function changerMesNonAimes(liste: string[]): Promise<{ ok: true; liste: string[] } | { ok: false; erreur: string }> {
+  await exigerClient();
+  const saisie = schemaNonAimes.safeParse(liste);
+  if (!saisie.success) return { ok: false, erreur: saisie.error.issues[0]?.message ?? "Liste invalide." };
+  const supabase = await clientSupabase();
+  const { data, error } = await supabase.rpc("changer_mes_non_aimes", { p_liste: saisie.data });
+  if (error) return { ok: false, erreur: messageErreur(error) };
+  revalidatePath("/espace/compte");
+  return { ok: true, liste: data ?? [] };
 }

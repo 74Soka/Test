@@ -1,5 +1,6 @@
 "use client";
 
+import { PastilleNonAimes } from "@/components/champ-non-aimes";
 import { BandeauDu } from "@/components/bandeau-du";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -50,6 +51,8 @@ export type ArretTournee = {
   commune: string;
   telephone: string | null;
   notesLivraison: string | null;
+  /** « Ce que je n'aime pas » du client */
+  nonAimes?: string[];
   notesCommande: string | null;
   position: { lat: number; lng: number } | null;
   contenu: string;
@@ -774,6 +777,7 @@ export function Tournee({
                     {a.notesLivraison}
                   </p>
                 )}
+                <PastilleNonAimes liste={a.nonAimes} className="mt-2" />
                 <p className="mt-2">{a.contenu}</p>
                 {a.offert && <p className="font-medium text-peche-700">🎁 À remettre : {a.offert}</p>}
                 {a.notesCommande && <p className="text-sm text-amber-800">« {a.notesCommande} »</p>}

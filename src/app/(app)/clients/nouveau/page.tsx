@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { lireProduitsDesPaniers } from "@/lib/non-aimes";
 import { exigerAdmin } from "@/lib/auth";
 import { listerClients, listerSecteurs } from "@/lib/donnees";
 import { aujourdhui } from "@/lib/domaine/dates";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Nouveau client" };
 
 export default async function PageNouveauClient() {
   await exigerAdmin();
-  const [secteurs, clients] = await Promise.all([listerSecteurs(), listerClients()]);
+  const [secteurs, clients, produits] = await Promise.all([listerSecteurs(), listerClients(), lireProduitsDesPaniers()]);
 
   return (
     <>
@@ -17,6 +18,7 @@ export default async function PageNouveauClient() {
       <FormulaireClient
         secteurs={secteurs}
         clients={clients}
+        produits={produits}
         initial={{
           nom: "",
           prenom: "",

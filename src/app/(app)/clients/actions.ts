@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { LONGUEUR_MAX_PRODUIT, MAX_NON_AIMES } from "@/lib/domaine/non-aimes";
 import { exigerAdmin } from "@/lib/auth";
 import { geocodeur } from "@/lib/geocodage";
 import { meilleurePosition, texteAdresse } from "@/lib/geocodage/localiser";
@@ -58,6 +59,11 @@ const schemaClient = z.object({
   dateInscription: z.string().refine(estDateIso, "Date invalide."),
   /** Accord pour recevoir les SMS (date et origine posées par la base) */
   consentementSms: z.boolean().optional(),
+  /** « Ce que je n'aime pas » (nettoyée par la base) */
+  nonAimes: z
+    .array(z.string().trim().max(LONGUEUR_MAX_PRODUIT, `${LONGUEUR_MAX_PRODUIT} caractères au plus par produit.`))
+    .max(MAX_NON_AIMES, `${MAX_NON_AIMES} produits au plus.`)
+    .optional(),
 });
 
 export type DonneesClient = z.input<typeof schemaClient>;
@@ -108,6 +114,7 @@ export async function enregistrerClient(donnees: DonneesClient, id?: string): Pr
     parrain_id: d.parrainId,
     date_inscription: d.dateInscription,
     ...(d.consentementSms === undefined ? {} : { consentement_sms: d.consentementSms }),
+    ...(d.nonAimes === undefined ? {} : { non_aimes: d.nonAimes }),
   };
 
   const supabase = await clientSupabase();

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PastilleNonAimes } from "@/components/champ-non-aimes";
 import { exigerAdmin } from "@/lib/auth";
 import { preparerNotifications } from "@/lib/notifications";
 import {
@@ -265,6 +266,7 @@ export default async function PageLivraisons({ searchParams }: PageProps<"/livra
                             </p>
                           )}
                           {c.notes && <p className="mt-1 text-sm text-amber-800">« {c.notes} »</p>}
+                          <PastilleNonAimes liste={c.client.non_aimes} className="mt-1" />
                         </Link>
                       </li>
                     ))}

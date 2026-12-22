@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PastilleRelie } from "@/components/pastille-relie";
 import Link from "next/link";
+import { PastilleNonAimes } from "@/components/champ-non-aimes";
 import { exigerAdmin } from "@/lib/auth";
 import {
   commandeDeLaSemaine,
@@ -155,6 +156,7 @@ export default async function PageClient({ params }: PageProps<"/clients/[id]">)
               {client.notes_livraison}
             </p>
           )}
+          <PastilleNonAimes liste={client.non_aimes} />
           {position && (
             <>
               <CarteOsm position={position} centre={position} hauteur={180} />
