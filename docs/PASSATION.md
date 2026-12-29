@@ -317,6 +317,11 @@ l'application.
   réglé) ou acheteur et bénéficiaire livrés la même semaine (= même week-end ven.–dim.). Commande annulée avant
   paiement → bon annulé, avoir repris. Équipe : Réglages → 🎁 Bons cadeaux (liste, créer un bon déjà payé, noter
   payé, annuler). Erreurs PN065–PN068.
+- [x] **Onglet Recettes** (`20261218000000_recettes_clients.sql`, appliquée) : `/espace/recettes` remplace
+  « Compte » dans la barre du bas (le compte : bouton 👤 en haut de l'accueil). Recette de la semaine en grand,
+  recettes précédentes repliées, recherche par ingrédient (`?q=`). Les clients lisent les recettes jusqu'à
+  `prive.derniere_semaine_recette_visible()` (même semaine que la page publique), pas celles préparées à l'avance.
+  « Mes commandes » : « Voir le contenu » sous chaque panier (composition de la semaine de la commande).
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).
