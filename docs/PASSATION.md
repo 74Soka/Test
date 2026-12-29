@@ -334,6 +334,9 @@ l'application.
   code reçu). Le bon est compté dans le total ; `commanderEnLigne` enregistre la commande, crée le bon
   (`offrirBon`), puis envoie l'e-mail. Le code s'affiche après validation. Si le bon échoue, la commande reste
   enregistrée et le client est renvoyé vers /espace/bon-cadeau.
+- [x] **Serveur rapproché des données (29 décembre 2026)** : fonctions Netlify passées des États-Unis (iad) à
+  Francfort (fra), comme la base Supabase (eu-central-1). Réglage Netlify : Cloud compute → Functions → Region
+  (offre Pro nécessaire) ; il ne s'applique qu'aux publications suivantes. Vercel étudié et écarté pour l'instant.
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

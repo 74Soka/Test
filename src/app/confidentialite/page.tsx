@@ -75,7 +75,8 @@ export default function PageConfidentialite() {
         <p>Seuls Frais et Français et ses livreurs voient vos données. Nos prestataires techniques les traitent pour nous :</p>
         <ul className="list-inside list-disc space-y-1">
           <li>Supabase : base de données et comptes, hébergés dans l&apos;Union européenne.</li>
-          <li>Netlify : hébergement du site (États-Unis, encadré par les clauses types de la Commission européenne).</li>
+          <li>Netlify : hébergement du site (serveur à Francfort, en Allemagne ; société américaine, encadrée par les clauses
+            types de la Commission européenne).</li>
           <li>Brevo (France) : e-mails et SMS.</li>
           <li>IGN Géoplateforme (France) et OpenRouteService (Allemagne) : trouver les adresses et calculer les tournées.</li>
           <li>Google, Apple ou Mozilla : acheminer les notifications vers votre téléphone.</li>
