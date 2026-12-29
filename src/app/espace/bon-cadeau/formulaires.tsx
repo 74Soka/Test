@@ -1,81 +1,86 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { offrirBon, utiliserBon } from "./actions";
 import { Bouton, Champ, MessageErreur, cx } from "@/components/ui";
 import { formaterPrix } from "@/lib/domaine/argent";
 import { formaterDate } from "@/lib/domaine/dates";
 import { formaterCodeBon, montantBonSaisi, MONTANTS_BON, texteAPartager } from "@/lib/domaine/bons-cadeaux";
 
-/** Offrir un bon : montant (30 €, 50 € ou autre), pour qui, petit mot. */
-export function OffrirBon({ site }: { site: string }) {
-  const router = useRouter();
+export type SaisieBon = { montant: number; pour: string; message: string };
+export type BonOffert = SaisieBon & { code: string; date: string };
+
+/** Le bon vient d'être créé : son code, à envoyer à la personne qui le reçoit. */
+export function BonCree({ bon, site, children }: { bon: BonOffert; site: string; children?: ReactNode }) {
+  const [copie, setCopie] = useState(false);
+  const texte = texteAPartager(
+    { code: bon.code, montantCentimes: bon.montant, pour: bon.pour, message: bon.message },
+    site,
+  );
+  return (
+    <div className="space-y-3" role="status" aria-label="Bon créé">
+      <p className="font-titre text-xl text-feuille-800">🎁 Votre bon de {formaterPrix(bon.montant)} est prêt !</p>
+      <p className="rounded-2xl bg-peche-50 px-4 py-5 text-center font-mono text-3xl font-bold tracking-widest text-marque-800 ring-1 ring-peche-600/30">
+        {formaterCodeBon(bon.code)}
+      </p>
+      <p className="text-stone-700">
+        Envoyez ce code à {bon.pour}. Le bon est ajouté à votre commande du <strong>{formaterDate(bon.date)}</strong> :
+        vous le réglez au livreur avec votre panier.
+      </p>
+      <Bouton
+        taille="grand"
+        className="w-full"
+        onClick={async () => {
+          if (navigator.share) {
+            await navigator.share({ text: texte }).catch(() => undefined);
+          } else {
+            await navigator.clipboard?.writeText(texte).catch(() => undefined);
+            setCopie(true);
+          }
+        }}
+      >
+        Envoyer le code
+      </Bouton>
+      <button
+        type="button"
+        className="min-h-12 w-full font-semibold text-marque-800 underline"
+        onClick={async () => {
+          await navigator.clipboard?.writeText(texte).catch(() => undefined);
+          setCopie(true);
+        }}
+      >
+        {copie ? "✓ Message copié" : "Copier le message"}
+      </button>
+      {children}
+    </div>
+  );
+}
+
+/** Montant (30 €, 50 € ou autre), pour qui, petit mot. */
+export function ChampsBon({
+  onValider,
+  enCours = false,
+  erreur = null,
+  libelle = "Offrir",
+}: {
+  onValider: (bon: SaisieBon) => void;
+  enCours?: boolean;
+  erreur?: string | null;
+  /** Texte du bouton, suivi du montant */
+  libelle?: string;
+}) {
   const [choix, setChoix] = useState<number | "autre">(MONTANTS_BON[1]);
   const [autre, setAutre] = useState("");
   const [pour, setPour] = useState("");
   const [message, setMessage] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [cree, setCree] = useState<{ code: string; montant: number; date: string; pour: string; message: string } | null>(null);
-  const [copie, setCopie] = useState(false);
-  const [enCours, demarrer] = useTransition();
   const montant = choix === "autre" ? montantBonSaisi(autre) : choix;
-
-  if (cree) {
-    const texte = texteAPartager({ code: cree.code, montantCentimes: cree.montant, pour: cree.pour, message: cree.message }, site);
-    return (
-      <div className="space-y-3" role="status" aria-label="Bon créé">
-        <p className="font-titre text-xl text-feuille-800">🎁 Votre bon de {formaterPrix(cree.montant)} est prêt !</p>
-        <p className="rounded-2xl bg-peche-50 px-4 py-5 text-center font-mono text-3xl font-bold tracking-widest text-marque-800 ring-1 ring-peche-600/30">
-          {formaterCodeBon(cree.code)}
-        </p>
-        <p className="text-stone-700">
-          Envoyez ce code à {cree.pour}. Le bon est ajouté à votre commande du <strong>{formaterDate(cree.date)}</strong> :
-          vous le réglez au livreur avec votre panier.
-        </p>
-        <Bouton
-          taille="grand"
-          className="w-full"
-          onClick={async () => {
-            if (navigator.share) {
-              await navigator.share({ text: texte }).catch(() => undefined);
-            } else {
-              await navigator.clipboard?.writeText(texte).catch(() => undefined);
-              setCopie(true);
-            }
-          }}
-        >
-          Envoyer le code
-        </Bouton>
-        <button
-          type="button"
-          className="min-h-12 w-full font-semibold text-marque-800 underline"
-          onClick={async () => {
-            await navigator.clipboard?.writeText(texte).catch(() => undefined);
-            setCopie(true);
-          }}
-        >
-          {copie ? "✓ Message copié" : "Copier le message"}
-        </button>
-        <button type="button" className="min-h-12 w-full text-stone-600 underline" onClick={() => setCree(null)}>
-          Offrir un autre bon
-        </button>
-      </div>
-    );
-  }
-
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!montant) return setErreur("Choisissez un montant en euros, de 10 € à 500 €.");
-        demarrer(async () => {
-          const r = await offrirBon(montant, pour, message);
-          if (!r.ok) return setErreur(r.erreur);
-          setCree({ code: r.code, montant, date: r.dateLivraison, pour: pour.trim(), message: message.trim() });
-          router.refresh();
-        });
+        if (montant && pour.trim()) onValider({ montant, pour: pour.trim(), message: message.trim() });
       }}
     >
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
@@ -95,10 +100,7 @@ export function OffrirBon({ site }: { site: string }) {
                 name="montant"
                 className="sr-only"
                 checked={choix === m}
-                onChange={() => {
-                  setErreur(null);
-                  setChoix(m);
-                }}
+                onChange={() => setChoix(m)}
               />
               {m === "autre" ? "Autre" : formaterPrix(m)}
             </label>
@@ -125,9 +127,42 @@ export function OffrirBon({ site }: { site: string }) {
         placeholder="Ex. : Joyeux anniversaire !"
       />
       <Bouton type="submit" taille="grand" className="w-full" disabled={enCours || !montant || !pour.trim()}>
-        {enCours ? "Création…" : montant ? `Offrir ${formaterPrix(montant)}` : "Offrir"}
+        {enCours ? "Création…" : montant ? `${libelle} ${formaterPrix(montant)}` : libelle}
       </Bouton>
     </form>
+  );
+}
+
+/** Offrir un bon, ajouté tout de suite à la commande à venir. */
+export function OffrirBon({ site }: { site: string }) {
+  const router = useRouter();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [cree, setCree] = useState<BonOffert | null>(null);
+  const [enCours, demarrer] = useTransition();
+
+  if (cree) {
+    return (
+      <BonCree bon={cree} site={site}>
+        <button type="button" className="min-h-12 w-full text-stone-600 underline" onClick={() => setCree(null)}>
+          Offrir un autre bon
+        </button>
+      </BonCree>
+    );
+  }
+  return (
+    <ChampsBon
+      enCours={enCours}
+      erreur={erreur}
+      onValider={(bon) => {
+        setErreur(null);
+        demarrer(async () => {
+          const r = await offrirBon(bon.montant, bon.pour, bon.message);
+          if (!r.ok) return setErreur(r.erreur);
+          setCree({ ...bon, code: r.code, date: r.dateLivraison });
+          router.refresh();
+        });
+      }}
+    />
   );
 }
 

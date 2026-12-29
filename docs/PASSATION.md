@@ -330,6 +330,10 @@ l'application.
   la recette salée **et** une recette sucrée gourmande qui utilise des produits du panier à 50 € (fruits du
   supplément 50 € : fraises, mandarines…). Première recette sucrée : semaine du 14 décembre (crumble poires,
   fraises et noix).
+- [x] **Bon cadeau dans Commander** : carte « 🎁 Bon cadeau » du formulaire de commande (offrir un bon, ou saisir un
+  code reçu). Le bon est compté dans le total ; `commanderEnLigne` enregistre la commande, crée le bon
+  (`offrirBon`), puis envoie l'e-mail. Le code s'affiche après validation. Si le bon échoue, la commande reste
+  enregistrée et le client est renvoyé vers /espace/bon-cadeau.
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

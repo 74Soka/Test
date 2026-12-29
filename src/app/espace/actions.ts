@@ -15,6 +15,7 @@ import {
   envoyerAuClient,
   type EvenementCommande,
 } from "@/lib/emails";
+import { MONTANT_MAX_BON, MONTANT_MIN_BON } from "@/lib/domaine/bons-cadeaux";
 import { formaterEcheance } from "@/lib/domaine/dates";
 import { LONGUEUR_MAX_PRODUIT, MAX_NON_AIMES } from "@/lib/domaine/non-aimes";
 import { TELEPHONE_COMMANDES } from "@/lib/paniers-publics";
@@ -23,6 +24,7 @@ import { lireCommandeClient, lireMonSolde } from "@/lib/espace-client";
 import { origineDuSite } from "@/lib/site";
 import { geocodeur } from "@/lib/geocodage";
 import { clientSupabase } from "@/lib/supabase/serveur";
+import { offrirBon } from "./bon-cadeau/actions";
 
 const ligne = z.object({ article_id: z.uuid(), quantite: z.number().int().min(0).max(99) });
 
@@ -33,7 +35,20 @@ const schemaCommande = z.object({
     .array(z.object({ recompense_id: z.uuid(), articles: z.array(ligne).max(20) }))
     .max(10),
   notes: z.string().trim().max(500),
+  /** Bon cadeau à ajouter à la commande */
+  bon: z
+    .object({
+      montant: z.number().int().min(MONTANT_MIN_BON).max(MONTANT_MAX_BON).multipleOf(100),
+      pour: z.string().trim().min(1).max(60),
+      message: z.string().trim().max(200),
+    })
+    .nullish(),
 });
+
+/** La commande est enregistrée ; le bon demandé a pu être créé, ou non (erreurBon). */
+export type ResultatCommande =
+  | { ok: true; bon?: { code: string; dateLivraison: string }; erreurBon?: string }
+  | { ok: false; erreur: string };
 
 export type DemandeCommande = z.input<typeof schemaCommande>;
 
@@ -82,7 +97,7 @@ async function alerter(
 }
 
 /** Commander, ou modifier sa commande de la semaine. */
-export async function commanderEnLigne(demande: DemandeCommande): Promise<Resultat> {
+export async function commanderEnLigne(demande: DemandeCommande): Promise<ResultatCommande> {
   const { situation, utilisateur } = await exigerClientRelie();
   const saisie = schemaCommande.safeParse(demande);
   if (!saisie.success) return { ok: false, erreur: "Commande invalide : rechargez la page et réessayez." };
@@ -97,13 +112,19 @@ export async function commanderEnLigne(demande: DemandeCommande): Promise<Result
   if (error) return { ok: false, erreur: messageErreur(error) };
 
   const r = z.object({ commande_id: z.uuid(), nouvelle: z.boolean() }).parse(data);
+  // Avant l'e-mail de confirmation, pour que le bon y figure
+  const { bon } = saisie.data;
+  const offert = bon ? await offrirBon(bon.montant, bon.pour, bon.message) : null;
   await alerter(r.nouvelle ? "nouvelle" : "modifiee", r.commande_id, {
     prenom: situation.prenom,
     email: utilisateur.email,
     cloture: situation.cloture,
   });
   revalidatePath("/espace", "layout");
-  return { ok: true };
+  if (!offert) return { ok: true };
+  return offert.ok
+    ? { ok: true, bon: { code: offert.code, dateLivraison: offert.dateLivraison } }
+    : { ok: true, erreurBon: offert.erreur };
 }
 
 function nomCompletClient(s: { prenom: string; nom: string }, email: string | null) {

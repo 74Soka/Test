@@ -8,8 +8,9 @@ import { CLASSES_EN_AVANT, enAvantDabord } from "@/lib/domaine/en-avant";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { commanderEnLigne } from "../actions";
+import { BonCree, ChampsBon, UtiliserCode, type BonOffert, type SaisieBon } from "../bon-cadeau/formulaires";
 import { Compteur } from "@/components/compteur";
-import { Bouton, Carte, MessageErreur, TitreSection, ZoneTexte, cx } from "@/components/ui";
+import { Bouton, Carte, LienBouton, MessageErreur, TitreSection, ZoneTexte, cx } from "@/components/ui";
 import { formaterPrix } from "@/lib/domaine/argent";
 import { manquePourCommander } from "@/lib/domaine/commandes";
 import { niveauSuffisant, pluriel, soldeDisponible, type Niveau } from "@/lib/domaine/fidelite";
@@ -31,6 +32,7 @@ export function FormulaireCommandeClient({
   soldeCompte,
   niveau,
   recompenses,
+  site,
 }: {
   articles: ArticleCatalogue[];
   contenus: Record<string, string>;
@@ -41,6 +43,8 @@ export function FormulaireCommandeClient({
   soldeCompte: number;
   niveau: Niveau;
   recompenses: RecompenseProposeeClient[];
+  /** Adresse du site, pour le message à envoyer avec un bon cadeau */
+  site: string;
 }) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
@@ -59,6 +63,11 @@ export function FormulaireCommandeClient({
   const [nouvelles, setNouvelles] = useState<Nouvelle[]>([]);
   const [choix, setChoix] = useState<Nouvelle | null>(null);
   const prochaineCle = useRef(0);
+  // Bon cadeau : ajouté à la validation, puis son code est affiché
+  const [bon, setBon] = useState<SaisieBon | null>(null);
+  const [offrir, setOffrir] = useState(false);
+  const [bonCree, setBonCree] = useState<BonOffert | null>(null);
+  const [erreurBon, setErreurBon] = useState<string | null>(null);
 
   const paniers = articles.filter((a) => a.categorie === "panier");
   const supplements = enAvantDabord(articles.filter((a) => a.categorie === "supplement"));
@@ -90,7 +99,11 @@ export function FormulaireCommandeClient({
   );
   const coffretIncomplet = choixCoffrets.some((c) => c.some((p) => !p));
   const manque =
-    manquePourCommander(aUnPanier, total) ?? (coffretIncomplet ? "Choisissez les confitures de votre coffret." : null);
+    manquePourCommander(aUnPanier, total) ?? (coffretIncomplet
+      ? "Choisissez les confitures de votre coffret."
+      : offrir
+        ? "Ajoutez votre bon cadeau, ou annulez-le."
+        : null);
 
   const disponible = soldeDisponible(
     solde,
@@ -130,10 +143,17 @@ export function FormulaireCommandeClient({
           articles: Object.entries(n.articles).map(([article_id, quantite]) => ({ article_id, quantite })),
         })),
         notes: notesAvecCoffrets(notes, choixCoffrets),
+        bon,
       });
       if (!r.ok) {
         setErreur(r.erreur);
         window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (bon && (r.bon || r.erreurBon)) {
+        if (r.bon) setBonCree({ ...bon, code: r.bon.code, date: r.bon.dateLivraison });
+        else setErreurBon(r.erreurBon ?? null);
+        window.scrollTo({ top: 0 });
         return;
       }
       router.push("/espace?commande=ok");
@@ -141,6 +161,27 @@ export function FormulaireCommandeClient({
   }
 
   const nomArticle = (id: string) => prixParId.get(id)?.nom ?? "Article";
+
+  if (bonCree || erreurBon) {
+    return (
+      <Carte aria-label="Commande enregistrée" className="space-y-4">
+        <p className="font-semibold text-feuille-700">✓ Votre commande est enregistrée.</p>
+        {bonCree ? (
+          <BonCree bon={bonCree} site={site} />
+        ) : (
+          <>
+            <MessageErreur>Le bon cadeau n&apos;a pas pu être ajouté : {erreurBon}</MessageErreur>
+            <LienBouton href="/espace/bon-cadeau" className="w-full">
+              Réessayer le bon cadeau
+            </LienBouton>
+          </>
+        )}
+        <LienBouton href="/espace" variante="secondaire" className="w-full">
+          Retour à l&apos;accueil
+        </LienBouton>
+      </Carte>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -224,7 +265,8 @@ export function FormulaireCommandeClient({
                     {l.quantite} × {l.libelle}
                   </p>
                   <p className="text-sm text-stone-600">
-                    {formaterPrix(l.quantite * l.prix_unitaire_centimes)} · ajouté par notre équipe
+                    {formaterPrix(l.quantite * l.prix_unitaire_centimes)} ·{" "}
+                    {l.libelle.startsWith("🎁 Bon cadeau") ? "bon que vous offrez" : "ajouté par notre équipe"}
                   </p>
                 </div>
               </li>
@@ -232,6 +274,57 @@ export function FormulaireCommandeClient({
           </ul>
         </Carte>
       )}
+
+      <Carte aria-label="Bon cadeau" className="space-y-3">
+        <TitreSection>🎁 Bon cadeau</TitreSection>
+        {bon ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-peche-50 px-3 py-2 ring-1 ring-peche-600/30">
+            <div className="min-w-0">
+              <p className="font-semibold">
+                Bon de {formaterPrix(bon.montant)} pour {bon.pour}
+              </p>
+              <p className="text-sm text-stone-600">Le code à envoyer s&apos;affiche dès que vous validez.</p>
+            </div>
+            <Bouton variante="secondaire" taille="petit" onClick={() => setBon(null)} aria-label="Retirer le bon cadeau">
+              Retirer
+            </Bouton>
+          </div>
+        ) : offrir ? (
+          <>
+            <ChampsBon
+              libelle="Ajouter le bon de"
+              onValider={(b) => {
+                setBon(b);
+                setOffrir(false);
+              }}
+            />
+            <button
+              type="button"
+              className="min-h-12 w-full text-stone-600 underline"
+              onClick={() => setOffrir(false)}
+            >
+              Annuler
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-stone-700">
+              Offrez un bon à un proche : vous le réglez au livreur avec votre panier.
+            </p>
+            <Bouton variante="secondaire" className="w-full" onClick={() => setOffrir(true)}>
+              Offrir un bon cadeau
+            </Bouton>
+          </>
+        )}
+        <details className="border-t border-stone-100 pt-1">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-marque-800">
+            J&apos;ai reçu un bon : saisir mon code
+          </summary>
+          <div className="pt-2">
+            <UtiliserCode />
+          </div>
+        </details>
+      </Carte>
 
       <Carte aria-label="Fidélité">
         <TitreSection>Ma fidélité</TitreSection>
@@ -344,7 +437,7 @@ export function FormulaireCommandeClient({
       </Carte>
 
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-stone-200">
-        <DetailARegler total={total} solde={soldeCompte} libelleTotal="Ma commande" className="mb-2 text-lg" />
+        <DetailARegler total={total + (bon?.montant ?? 0)} solde={soldeCompte} libelleTotal="Ma commande" className="mb-2 text-lg" />
         {manque && <p className="mb-2 text-sm text-amber-800">{manque}</p>}
         <Bouton taille="grand" className="w-full" disabled={enCours || Boolean(manque)} onClick={valider}>
           {enCours ? "Envoi…" : commande ? "Enregistrer les modifications" : "Valider ma commande"}

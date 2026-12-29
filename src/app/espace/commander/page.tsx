@@ -9,6 +9,7 @@ import {
   lireMonSolde,
   lireRecompensesProposees,
 } from "@/lib/espace-client";
+import { origineDuSite } from "@/lib/site";
 import { EnTetePage, EtatVide, LienBouton } from "@/components/ui";
 import { FormulaireCommandeClient } from "./formulaire-commande-client";
 
@@ -42,13 +43,14 @@ export default async function PageCommander() {
     );
   }
 
-  const [catalogue, composition, commande, fidelite, recompenses, soldeCompte] = await Promise.all([
+  const [catalogue, composition, commande, fidelite, recompenses, soldeCompte, site] = await Promise.all([
     lireCatalogue(),
     lireComposition(lundiDeLaSemaine(date)),
     situation.commande_id ? lireCommandeClient(situation.commande_id) : Promise.resolve(null),
     lireMaFidelite(),
     lireRecompensesProposees(),
     lireMonSolde(),
+    origineDuSite(),
   ]);
 
   return (
@@ -71,6 +73,7 @@ export default async function PageCommander() {
           soldeCompte={soldeCompte}
           niveau={fidelite.niveau}
           recompenses={recompenses}
+          site={site}
         />
       </div>
     </>

@@ -637,6 +637,48 @@ test("bon cadeau : Emma l'offre (ajouté à sa commande), l'équipe le saisit po
   await expect(page.getByRole("listitem").filter({ hasText: "Vendu au marché" })).toContainText("Payé, pas encore utilisé");
 });
 
+test("bon cadeau depuis Commander : compté dans le total, code affiché à la validation", async ({ page }) => {
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.goto("/espace/commander");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Ajouter un Panier 30 €" }).click();
+  const carte = page.getByRole("region", { name: "Bon cadeau" });
+  await capture(carte, "17a-commander-bon");
+  await carte.getByRole("button", { name: "Offrir un bon cadeau" }).click();
+  await carte.getByText(/^30\s€$/).click();
+  await carte.getByLabel("Pour qui ?").fill("Papa");
+  // Bon commencé mais pas ajouté : la commande attend
+  await expect(page.getByText("Ajoutez votre bon cadeau, ou annulez-le.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Valider ma commande" })).toBeDisabled();
+  await capture(carte, "17b-commander-bon-saisie");
+  await carte.getByRole("button", { name: /Ajouter le bon de 30\s€/ }).click();
+  await expect(carte.getByText(/Bon de 30\s€ pour Papa/)).toBeVisible();
+  await capture(page, "17c-commander-bon-ajoute");
+  await page.getByRole("button", { name: "Valider ma commande" }).click();
+  const fin = page.getByRole("region", { name: "Commande enregistrée" });
+  await expect(fin.getByText(/Votre bon de 30\s€ est prêt/)).toBeVisible();
+  const code = (await fin.locator("p.font-mono").textContent())!.trim();
+  await capture(fin, "17d-commande-et-code");
+  // Modifier la commande ensuite garde le bon, une seule fois
+  await page.goto("/espace/commander");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText(/30\s€ · bon que vous offrez/)).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await page.waitForURL("**/espace?commande=ok");
+  await page.goto("/espace/commandes");
+  await expect(page.getByText(`1 × 🎁 Bon cadeau 30 € (${code})`)).toHaveCount(1);
+
+  // Un code reçu se saisit aussi ici (le sien est refusé)
+  await page.goto("/espace/commander");
+  await page.waitForLoadState("networkidle");
+  await page.getByText("J'ai reçu un bon : saisir mon code").click();
+  await page.getByLabel("Code du bon").fill(code);
+  await page.getByRole("button", { name: "Utiliser ce bon" }).click();
+  await expect(page.getByText(/C'est vous qui offrez ce bon/)).toBeVisible();
+  await deconnexionClient(page);
+});
+
 test("onglet Recettes : recette de la semaine, recettes précédentes et recherche par ingrédient", async ({ page, request }) => {
   await request.post(`${FAUX}/test/recettes-passees`);
   await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
