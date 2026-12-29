@@ -524,6 +524,20 @@ async function demarrer() {
         }
         return repondre(res, 200, { ok: true });
       }
+      // Essais : Emma a parrainé un client qui a déjà commandé, une confiture lui est due
+      if (url.pathname === "/test/filleul-emma") {
+        const { rowCount } = await pool.query(
+          `update public.clients set parrain_id = (select id from public.clients where email = 'emma.dubois@example.org')
+           where id = (
+             select c.id from public.clients c
+             where c.parrain_id is null and c.email is distinct from 'emma.dubois@example.org'
+               and not exists (select 1 from public.clients f where f.parrain_id = c.id)
+               and exists (select 1 from public.commandes co where co.client_id = c.id and co.statut <> 'annulee')
+             order by c.id limit 1
+           )`,
+        );
+        return repondre(res, 200, { relies: rowCount });
+      }
       if (url.pathname === "/test/jeton-robot") {
         return repondre(res, 200, (await pool.query("select jeton from prive.parametres_robot")).rows[0]);
       }

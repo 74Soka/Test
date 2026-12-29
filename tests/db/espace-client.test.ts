@@ -116,6 +116,7 @@ beforeAll(async () => {
   supInactif = await creerArticle(c, { categorie: "supplement", prix: 500, actif: false });
   oeufs = await creerArticle(c, { categorie: "supplement", prix: 300 });
   confiture = await creerArticle(c, { categorie: "supplement", prix: 800 });
+    await sql("update public.articles set nom = 'Confiture artisanale – figue' where id = $1", [confiture]);
 
   recSupplement = await recompense(c, "Supplément offert");
   recConfitureSupplement = await recompense(c, "Confiture + supplément offerts");
@@ -428,7 +429,7 @@ describe("récompenses en ligne", () => {
       [{ recompense_id: recSupplement, articles: [] }, "PN035"],
       [{ recompense_id: recPanier30 }, "PN021"],
       [{ recompense_id: recOeufs, articles: [{ article_id: oeufs, quantite: 1 }] }, "PN024"],
-      [{ recompense_id: recConfiture, articles: [{ article_id: confiture, quantite: 1 }] }, "PN024"],
+      [{ recompense_id: recConfiture, articles: [{ article_id: confiture, quantite: 1 }] }, "PN026"],
     ];
     for (const [nouvelle, code] of cas) {
       expect(await erreur(passer(compte, { lignes: panier30(), nouvelles: [nouvelle] })), JSON.stringify(nouvelle)).toBe(
@@ -488,6 +489,37 @@ describe("récompenses en ligne", () => {
     // Une modification ne le double pas
     await passer(compteFilleul, { lignes: panier30(2) });
     expect(await sql("select 1 from public.recompenses_utilisees where commande_id = $1", [r.commande_id])).toHaveLength(1);
+  });
+
+  it("le parrain choisit en ligne le parfum de sa confiture : une seule, et seulement si elle est due", async () => {
+    const offerte = { recompense_id: recConfiture, articles: [{ article_id: confiture, quantite: 1 }] };
+    const lignes = panier30();
+    // Autre chose qu'une confiture, ou deux pots : refusé
+    expect(
+      await erreur(passer(compteAlice, { lignes, nouvelles: [{ ...offerte, articles: [{ article_id: sup1, quantite: 1 }] }] })),
+    ).toBe("PN035");
+    expect(
+      await erreur(passer(compteAlice, { lignes, nouvelles: [{ ...offerte, articles: [{ article_id: confiture, quantite: 2 }] }] })),
+    ).toBe("PN035");
+    // Une seule due : pas deux
+    expect(await erreur(passer(compteAlice, { lignes, nouvelles: [offerte, offerte] }))).toBe("PN026");
+    // Bob n'a parrainé personne
+    expect(await erreur(passer(compteBob, { lignes, nouvelles: [offerte] }))).toBe("PN026");
+
+    const r = await passer(compteAlice, { lignes, nouvelles: [offerte] });
+    const cadeaux = () =>
+      sql<{ id: string; article_id: string }>(
+        `select ru.id, ca.article_id from public.recompenses_utilisees ru
+         join public.cadeaux ca on ca.utilisation_id = ru.id
+         where ru.commande_id = $1 and ru.type = 'cadeau_parrain'`,
+        [r.commande_id],
+      );
+    expect((await cadeaux()).map((c) => c.article_id)).toEqual([confiture]);
+    // Elle reste sur la commande quand il la modifie, et n'est plus due
+    await passer(compteAlice, { lignes: panier30(2) });
+    expect(await cadeaux()).toHaveLength(1);
+    expect(await erreur(passer(compteAlice, { lignes, nouvelles: [offerte] }))).toBe("PN026");
+    await sql("delete from public.recompenses_utilisees where id = $1", [(await cadeaux())[0].id]);
   });
 
   it("ajoute la confiture due au parrain quand son article est réglé", async () => {

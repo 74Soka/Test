@@ -73,6 +73,7 @@ export default async function PageCommander() {
           soldeCompte={soldeCompte}
           niveau={fidelite.niveau}
           recompenses={recompenses}
+          confituresDues={fidelite.confitures_dues}
           site={site}
         />
       </div>

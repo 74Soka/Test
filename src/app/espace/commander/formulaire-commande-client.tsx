@@ -10,8 +10,9 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { commanderEnLigne } from "../actions";
 import { BonCree, ChampsBon, UtiliserCode, type BonOffert, type SaisieBon } from "../bon-cadeau/formulaires";
 import { Compteur } from "@/components/compteur";
-import { Bouton, Carte, LienBouton, MessageErreur, TitreSection, ZoneTexte, cx } from "@/components/ui";
+import { Bouton, Carte, LienBouton, MessageErreur, Selection, TitreSection, ZoneTexte, cx } from "@/components/ui";
 import { formaterPrix } from "@/lib/domaine/argent";
+import { majuscule } from "@/lib/domaine/dates";
 import { manquePourCommander } from "@/lib/domaine/commandes";
 import { niveauSuffisant, pluriel, soldeDisponible, type Niveau } from "@/lib/domaine/fidelite";
 import type { ArticleCatalogue, CommandeClient, RecompenseProposeeClient } from "@/lib/espace-client";
@@ -32,6 +33,7 @@ export function FormulaireCommandeClient({
   soldeCompte,
   niveau,
   recompenses,
+  confituresDues,
   site,
 }: {
   articles: ArticleCatalogue[];
@@ -43,6 +45,8 @@ export function FormulaireCommandeClient({
   soldeCompte: number;
   niveau: Niveau;
   recompenses: RecompenseProposeeClient[];
+  /** Confitures gagnées par parrainage, pas encore reçues */
+  confituresDues: number;
   /** Adresse du site, pour le message à envoyer avec un bon cadeau */
   site: string;
 }) {
@@ -63,6 +67,8 @@ export function FormulaireCommandeClient({
   const [nouvelles, setNouvelles] = useState<Nouvelle[]>([]);
   const [choix, setChoix] = useState<Nouvelle | null>(null);
   const prochaineCle = useRef(0);
+  // Confitures offertes au parrain : un parfum (article) choisi pour chacune
+  const [confitures, setConfitures] = useState<Record<number, string>>({});
   // Bon cadeau : ajouté à la validation, puis son code est affiché
   const [bon, setBon] = useState<SaisieBon | null>(null);
   const [offrir, setOffrir] = useState(false);
@@ -113,6 +119,8 @@ export function FormulaireCommandeClient({
       ...nouvelles.map((n) => ({ cout_tampons: n.recompense.cout_tampons })),
     ],
   );
+  const cadeauParrain = recompenses.find((r) => r.type === "cadeau_parrain" && !r.article_id);
+  const confituresOffrables = supplements.filter((s) => parfumsDisponibles([s.nom]).length > 0);
   const proposees = recompenses.filter((r) => r.type === "tampons");
 
   function maj(id: string, valeur: number) {
@@ -138,10 +146,17 @@ export function FormulaireCommandeClient({
           quantite,
         })),
         gardees,
-        nouvelles: nouvelles.map((n) => ({
-          recompense_id: n.recompense.id,
-          articles: Object.entries(n.articles).map(([article_id, quantite]) => ({ article_id, quantite })),
-        })),
+        nouvelles: [
+          ...nouvelles.map((n) => ({
+            recompense_id: n.recompense.id,
+            articles: Object.entries(n.articles).map(([article_id, quantite]) => ({ article_id, quantite })),
+          })),
+          ...(cadeauParrain
+            ? Object.values(confitures)
+                .filter(Boolean)
+                .map((article_id) => ({ recompense_id: cadeauParrain.id, articles: [{ article_id, quantite: 1 }] }))
+            : []),
+        ],
         notes: notesAvecCoffrets(notes, choixCoffrets),
         bon,
       });
@@ -186,6 +201,37 @@ export function FormulaireCommandeClient({
   return (
     <div className="space-y-4">
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
+
+      {cadeauParrain && confituresDues > 0 && confituresOffrables.length > 0 && (
+        <section
+          aria-label="Confiture offerte"
+          className="space-y-3 rounded-3xl bg-peche-50 p-4 ring-1 ring-peche-600/30"
+        >
+          <p className="font-titre text-xl text-marque-800">
+            🎁 {confituresDues > 1 ? `${confituresDues} confitures vous sont offertes` : "Une confiture vous est offerte"}
+          </p>
+          <p className="text-stone-700">Merci pour votre parrainage ! Choisissez votre parfum.</p>
+          {Array.from({ length: Math.min(confituresDues, 10) }, (_, i) => (
+            <Selection
+              key={i}
+              label={confituresDues > 1 ? `Confiture offerte ${i + 1}` : "Ma confiture offerte"}
+              name={`confiture-offerte-${i}`}
+              value={confitures[i] ?? ""}
+              onChange={(e) => setConfitures((c) => ({ ...c, [i]: e.target.value }))}
+            >
+              <option value="">Choisir…</option>
+              {confituresOffrables.map((a) => {
+                const [parfum] = parfumsDisponibles([a.nom]);
+                return (
+                  <option key={a.id} value={a.id}>
+                    {majuscule(parfum)}
+                  </option>
+                );
+              })}
+            </Selection>
+          ))}
+        </section>
+      )}
 
       <Carte aria-label="Paniers">
         <TitreSection>Paniers</TitreSection>

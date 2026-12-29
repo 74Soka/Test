@@ -337,6 +337,10 @@ l'application.
 - [x] **Serveur rapproché des données (29 décembre 2026)** : fonctions Netlify passées des États-Unis (iad) à
   Francfort (fra), comme la base Supabase (eu-central-1). Réglage Netlify : Cloud compute → Functions → Region
   (offre Pro nécessaire) ; il ne s'applique qu'aux publications suivantes. Vercel étudié et écarté pour l'instant.
+- [x] **Confiture du parrain en ligne** (`20261220000000_confiture_parrain_en_ligne.sql`, appliquée) : « Confiture
+  offerte au parrain » n'a pas d'article imposé, donc `passer_commande` ne l'ajoutait jamais aux commandes en
+  ligne. Le parrain choisit maintenant son parfum en haut de Commander ; sans choix, elle reste due
+  (`confitures_parrain_dues`). Au 29 décembre 2026, deux étaient dues (parrainages de décembre).
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

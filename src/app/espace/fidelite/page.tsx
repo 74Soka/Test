@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { exigerClientRelie } from "@/lib/auth";
 import { aujourdhui, formaterDate } from "@/lib/domaine/dates";
 import {
@@ -93,7 +94,11 @@ export default async function PageFidelite() {
           {fidelite.confitures_dues > 0 && (
             <p className="rounded-xl bg-peche-50 px-3 py-2 font-medium text-peche-900 ring-1 ring-peche-600/30">
               🎁 {fidelite.confitures_dues > 1 ? `${fidelite.confitures_dues} confitures vous attendent` : "Une confiture vous attend"}{" "}
-              grâce à vos filleuls : elle sera ajoutée à une prochaine livraison.
+              grâce à vos filleuls :{" "}
+              <Link href="/espace/commander" className="underline">
+                choisissez votre parfum en commandant
+              </Link>
+              .
             </p>
           )}
           {fidelite.filleuls.length > 0 ? (

@@ -679,6 +679,25 @@ test("bon cadeau depuis Commander : compté dans le total, code affiché à la v
   await deconnexionClient(page);
 });
 
+test("confiture du parrain : Emma choisit son parfum en commandant, une seule fois", async ({ page, request }) => {
+  expect(await (await request.post(`${FAUX}/test/filleul-emma`)).json()).toEqual({ relies: 1 });
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.goto("/espace/commander");
+  await page.waitForLoadState("networkidle");
+  const cadeau = page.getByRole("region", { name: "Confiture offerte" });
+  await expect(cadeau.getByText("🎁 Une confiture vous est offerte")).toBeVisible();
+  await cadeau.getByLabel("Ma confiture offerte").selectOption("Figue");
+  await capture(page, "18a-confiture-parrain");
+  await page.getByRole("button", { name: /^(Valider ma commande|Enregistrer les modifications)$/ }).click();
+  await page.waitForURL("**/espace?commande=ok");
+  await page.goto("/espace/commander");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText(/Confiture offerte au parrain : 1 × Confiture artisanale – figue/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Confiture offerte" })).toHaveCount(0);
+  await deconnexionClient(page);
+});
+
 test("onglet Recettes : recette de la semaine, recettes précédentes et recherche par ingrédient", async ({ page, request }) => {
   await request.post(`${FAUX}/test/recettes-passees`);
   await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
