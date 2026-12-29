@@ -12,6 +12,12 @@ tâches en cours) et le `README.md`.
   courtes à faire dans Supabase, Netlify ou OVH depuis un navigateur mobile.
 - Il valide chaque phase avant la suivante. Proposer, puis faire ; signaler honnêtement ce qui n'a pas pu être vérifié.
 
+- **Autorisations (29 décembre 2026)** : pour Supabase et Netlify, agir sans lui demander (lecture, migrations,
+  corrections, publication). **Demander seulement avant de supprimer des clients ou des données**, y compris quand la
+  suppression passe par `execute_sql` ou une migration (`delete`, `truncate`, `drop` d'une table ou d'une colonne) :
+  dire ce qui sera supprimé, et attendre son accord. Les envois aux clients (e-mail, SMS) ne sont pas concernés par
+  cette autorisation : son accord reste nécessaire.
+
 ## Règles du projet
 
 - Interface et code en **français** (noms de variables, fonctions, commentaires, messages de commit). Mobile d'abord :
@@ -22,7 +28,8 @@ tâches en cours) et le `README.md`.
   fonctions `public` SECURITY INVOKER. Révoquer `execute` à `public, anon` sur chaque nouvelle fonction, `anon` sur
   chaque nouvelle table. Erreurs métier : SQLSTATE `PNxxx` avec un message en français affichable tel quel.
 - **Base** : ne jamais modifier une migration déjà appliquée ; ajouter un nouveau fichier `supabase/migrations/`.
-  Le propriétaire colle lui-même le SQL dans *Supabase → SQL Editor*. Mettre à jour
+  L'assistant l'applique lui-même avec le serveur MCP Supabase (à défaut, le propriétaire colle le SQL dans
+  *Supabase → SQL Editor*). Mettre à jour
   `src/lib/supabase/database.types.ts` (format du générateur Supabase ; à la main si le serveur MCP Supabase est
   injoignable).
 - **Déploiement** : Netlify publie chaque commit de la branche. Tant qu'une migration n'est pas appliquée en
