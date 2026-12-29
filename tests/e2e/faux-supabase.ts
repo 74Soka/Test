@@ -507,6 +507,23 @@ async function demarrer() {
           if (retirer) await pool.query("update public.articles set actif = true where nom = $1", [retirer]);
         }
       }
+      // Essais : des recettes des semaines passées, pour l'onglet Recettes de l'espace client
+      if (url.pathname === "/test/recettes-passees") {
+        const exemples = [
+          [1, "Velouté de courge butternut", "4 personnes · 40 min · Facile", "1 courge butternut\n2 pommes de terre\n1 oignon\n20 cl de crème", "Éplucher et couper les légumes.\nFaire revenir l'oignon.\nAjouter les légumes, couvrir d'eau, cuire 25 min.\nMixer avec la crème."],
+          [2, "Poireaux vinaigrette", "4 personnes · 25 min · Facile", "4 poireaux\n1 échalote\nMoutarde, vinaigre, huile", "Cuire les poireaux 15 min à l'eau salée.\nPréparer la vinaigrette.\nServir tiède."],
+          [3, "Tarte fine aux pommes", "6 personnes · 45 min · Facile", "1 pâte feuilletée\n4 pommes\n30 g de beurre\n2 c. à s. de sucre", "Étaler la pâte.\nDisposer les pommes en fines lamelles.\nParsemer de beurre et de sucre.\nCuire 30 min à 200 °C."],
+        ] as const;
+        for (const [semaines, titre, infos, ingredients, etapes] of exemples) {
+          await pool.query(
+            `insert into public.recettes (semaine, titre, infos, ingredients, etapes)
+             values ((date_trunc('week', now()) - make_interval(weeks => $1))::date, $2, $3, $4, $5)
+             on conflict (semaine) do nothing`,
+            [semaines, titre, infos, ingredients, etapes],
+          );
+        }
+        return repondre(res, 200, { ok: true });
+      }
       if (url.pathname === "/test/jeton-robot") {
         return repondre(res, 200, (await pool.query("select jeton from prive.parametres_robot")).rows[0]);
       }

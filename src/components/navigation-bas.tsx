@@ -35,7 +35,7 @@ const ONGLETS_CLIENT: Onglet[] = [
   { href: "/espace/fidelite", libelle: "Fidélité", icone: <path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /> },
   { href: "/espace/commander", libelle: "Commander", icone: ICONES.commande, accent: true },
   { href: "/espace/commandes", libelle: "Commandes", icone: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /> },
-  { href: "/espace/compte", libelle: "Compte", icone: <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /> },
+  { href: "/espace/recettes", libelle: "Recettes", icone: <path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V21H6zM6 17h12" /> },
 ];
 
 /** Barre d'onglets en bas d'écran : celle de l'équipe, ou celle des clients. */

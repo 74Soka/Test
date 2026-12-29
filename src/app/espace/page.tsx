@@ -125,8 +125,19 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
         titre={`Bonjour ${situation.prenom || situation.nom}`}
         sousTitre={situation.secteur ? libelleSecteur(situation.secteur) : undefined}
         action={
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/logo.svg" alt="Frais et Français" width={48} height={48} className="shrink-0" />
+          <>
+            <Link
+              href="/espace/compte"
+              aria-label="Mon compte"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-marque-800 ring-1 ring-marque-200 hover:bg-marque-50"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+              </svg>
+            </Link>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="Frais et Français" width={48} height={48} className="shrink-0" />
+          </>
         }
       />
       <div className="space-y-4">
@@ -290,7 +301,16 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
         />
         {publics && <ListeSupplements supplements={publics.supplements} />}
         {publics?.recette && (
-          <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
+          <div className="space-y-2">
+            <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
+            <Link
+              href="/espace/recettes"
+              className="flex min-h-12 items-center justify-between rounded-2xl px-4 font-semibold text-marque-800 hover:bg-marque-50"
+            >
+              <span>📖 Toutes nos recettes</span>
+              <span aria-hidden>›</span>
+            </Link>
+          </div>
         )}
 
         <Link

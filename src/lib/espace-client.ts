@@ -57,6 +57,22 @@ export async function lireComposition(lundi: DateIso) {
   };
 }
 
+/** Recettes visibles par le client (passées et semaine affichée), la plus récente d'abord, avec le contenu des
+ * paniers de chaque semaine pour repérer les ingrédients « dans le panier ». */
+export async function lireRecettesClient() {
+  const supabase = await clientSupabase();
+  const recettes = verifier(
+    await supabase
+      .from("recettes")
+      .select("semaine, titre, infos, ingredients, etapes, astuce")
+      .order("semaine", { ascending: false })
+      .limit(200),
+  );
+  const compositions = await lireCompositionsSemaines(recettes.map((r) => r.semaine));
+  return recettes.map((r) => ({ ...r, contenus: Object.values(compositions.get(r.semaine) ?? {}) }));
+}
+export type RecetteClient = Awaited<ReturnType<typeof lireRecettesClient>>[number];
+
 /** Contenu des paniers pour plusieurs semaines : semaine (lundi) → article → contenu. */
 export async function lireCompositionsSemaines(lundis: DateIso[]) {
   const resultat = new Map<string, Record<string, string>>();

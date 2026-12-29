@@ -109,7 +109,8 @@ test("un client déjà connu crée son compte, le retrouve relié à sa fiche et
   await page.getByRole("link", { name: "Commandes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mes commandes" })).toBeVisible();
   await expect(page.getByRole("region", { name: /^Commande du / }).first()).toContainText("Panier 50 €");
-  await page.getByRole("link", { name: "Compte" }).click();
+  await page.goto("/espace");
+  await page.getByRole("link", { name: "Mon compte" }).click();
   await page.getByLabel("Téléphone").fill("06 11 22 33 44");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("✓ Enregistré")).toBeVisible();
@@ -232,7 +233,8 @@ test("un nouveau client s'inscrit, l'équipe valide, il commande (œufs de fille
     .toBe(true);
 
   // RGPD : il supprime son compte et ses données
-  await page.getByRole("link", { name: "Compte" }).click();
+  await page.goto("/espace");
+  await page.getByRole("link", { name: "Mon compte" }).click();
   await page.getByRole("link", { name: "Supprimer mon compte et mes données" }).click();
   await page.getByLabel("Je comprends que c'est définitif.").check();
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
@@ -616,4 +618,31 @@ test("bon cadeau : Emma l'offre (ajouté à sa commande), l'équipe le saisit po
   await creer.getByRole("button", { name: "Créer un bon de 30 € (déjà payé)" }).click();
   await expect(creer.getByText(/Code à donner/)).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Vendu au marché" })).toContainText("Payé, pas encore utilisé");
+});
+
+test("onglet Recettes : recette de la semaine, recettes précédentes et recherche par ingrédient", async ({ page, request }) => {
+  await request.post(`${FAUX}/test/recettes-passees`);
+  await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
+  await page.waitForURL("**/espace");
+  await page.waitForLoadState("networkidle");
+  // Le compte se trouve en haut de l'accueil ; l'onglet Recettes le remplace dans la barre du bas
+  await expect(page.getByRole("link", { name: "Mon compte" })).toBeVisible();
+  await page.getByRole("link", { name: "Recettes", exact: true }).click();
+  await page.waitForURL("**/espace/recettes");
+  await page.waitForLoadState("networkidle");
+  await capture(page, "16a-recettes");
+  const precedentes = page.getByRole("region", { name: "Toutes les recettes" });
+  await expect(precedentes.getByText("Velouté de courge butternut").first()).toBeVisible();
+  await precedentes.getByText("Tarte fine aux pommes").first().click();
+  await expect(precedentes.getByText("Cuire 30 min à 200 °C.")).toBeVisible();
+  await capture(precedentes, "16b-recette-ouverte");
+
+  await page.getByLabel("Chercher une recette").fill("courge");
+  await page.getByRole("button", { name: "Chercher" }).click();
+  const resultats = page.getByRole("region", { name: "Résultats" });
+  await expect(resultats.getByText(/recettes? pour « courge »/)).toBeVisible();
+  await expect(resultats.getByText("Velouté de courge butternut").first()).toBeVisible();
+  await expect(resultats.getByText("Poireaux vinaigrette")).toHaveCount(0);
+  await capture(page, "16c-recherche");
+  await deconnexionClient(page);
 });
