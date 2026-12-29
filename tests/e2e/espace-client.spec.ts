@@ -586,6 +586,9 @@ test("bon cadeau : Emma l'offre (ajouté à sa commande), l'équipe le saisit po
   // Le bon est sur sa commande, à régler au livreur
   await page.goto("/espace/commandes");
   await expect(page.getByText(`1 × 🎁 Bon cadeau 40 € (${code})`).first()).toBeVisible();
+  // Le contenu de chaque panier commandé, replié sous la ligne
+  await page.getByText("Voir le contenu").first().click();
+  await expect(page.getByText("Masquer le contenu").first()).toBeVisible();
   await deconnexionClient(page);
 
   // L'équipe saisit le code pour Claire Martin (sans compte), puis note le bon payé

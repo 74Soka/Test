@@ -57,6 +57,21 @@ export async function lireComposition(lundi: DateIso) {
   };
 }
 
+/** Contenu des paniers pour plusieurs semaines : semaine (lundi) → article → contenu. */
+export async function lireCompositionsSemaines(lundis: DateIso[]) {
+  const resultat = new Map<string, Record<string, string>>();
+  const uniques = [...new Set(lundis)];
+  if (uniques.length === 0) return resultat;
+  const supabase = await clientSupabase();
+  const lignes = verifier(
+    await supabase.from("compositions").select("semaine, article_id, contenu").in("semaine", uniques),
+  );
+  for (const l of lignes) {
+    resultat.set(l.semaine, { ...(resultat.get(l.semaine) ?? {}), [l.article_id]: l.contenu });
+  }
+  return resultat;
+}
+
 const CHAMPS_COMMANDE = `id, date_livraison, statut, livree_le, notes, source, automatique,
   lignes:lignes_commande(article_id, libelle, categorie, quantite, prix_unitaire_centimes),
   recompenses:recompenses_utilisees(id, recompense_id, nom, cout_tampons, type, cadeaux(article_id, libelle, categorie, quantite))` as const;

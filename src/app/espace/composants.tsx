@@ -47,10 +47,13 @@ export function CompositionPaniers({
 export function RecapCommande({
   commande,
   soldeCompte,
+  contenus,
 }: {
   commande: Pick<CommandeClient, "lignes" | "recompenses" | "notes">;
   /** Solde du client (commande à venir) : ajouté ou déduit du montant à régler */
   soldeCompte?: number;
+  /** Contenu des paniers de la semaine de la commande (article → texte) : « Voir le contenu » sous chaque panier */
+  contenus?: Record<string, string>;
 }) {
   const lignes = [...commande.lignes].sort((a, b) =>
     a.categorie === b.categorie ? 0 : a.categorie === "panier" ? -1 : 1,
@@ -59,9 +62,25 @@ export function RecapCommande({
     <div className="space-y-2">
       <ul className="space-y-1">
         {lignes.map((l) => (
-          <li key={l.article_id ?? `libre-${l.libelle}`} className="flex justify-between gap-2">
-            <NomProduit nom={l.libelle} prefixe={`${l.quantite} × `} />
-            <span className="tabular-nums text-stone-700">{formaterPrix(l.quantite * l.prix_unitaire_centimes)}</span>
+          <li key={l.article_id ?? `libre-${l.libelle}`}>
+            <div className="flex justify-between gap-2">
+              <NomProduit nom={l.libelle} prefixe={`${l.quantite} × `} />
+              <span className="tabular-nums text-stone-700">{formaterPrix(l.quantite * l.prix_unitaire_centimes)}</span>
+            </div>
+            {l.categorie === "panier" && l.article_id && contenus?.[l.article_id] && (
+              <details className="group mt-1 rounded-2xl bg-feuille-50 px-3 text-stone-700">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold text-feuille-800">
+                  <span>
+                    <span className="group-open:hidden">Voir le contenu</span>
+                    <span className="hidden group-open:inline">Masquer le contenu</span>
+                  </span>
+                  <span aria-hidden className="transition group-open:rotate-90">›</span>
+                </summary>
+                <div className="pb-2">
+                  <ListeProduits lignes={lignesComposition(contenus[l.article_id])} />
+                </div>
+              </details>
+            )}
           </li>
         ))}
         {commande.recompenses.flatMap((r) =>

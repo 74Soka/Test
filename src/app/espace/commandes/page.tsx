@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { exigerClientRelie } from "@/lib/auth";
-import { formaterDate, majuscule } from "@/lib/domaine/dates";
+import { formaterDate, lundiDeLaSemaine, majuscule } from "@/lib/domaine/dates";
 import { LIBELLES_STATUT } from "@/lib/domaine/commandes";
-import { lireMesAvis, listerMesCommandes } from "@/lib/espace-client";
+import { lireCompositionsSemaines, lireMesAvis, listerMesCommandes } from "@/lib/espace-client";
 import { Carte, EnTetePage, EtatVide, LienBouton, Pastille } from "@/components/ui";
 import { RecapCommande } from "../composants";
 import { lirePhotosLivraison } from "@/lib/photos-livraison";
@@ -15,7 +15,11 @@ export default async function PageMesCommandes() {
   await exigerClientRelie();
   const commandes = await listerMesCommandes();
   const livrees = commandes.filter((c) => c.statut === "livree").map((c) => c.id);
-  const [avis, photos] = await Promise.all([lireMesAvis(livrees), lirePhotosLivraison(livrees)]);
+  const [avis, photos, compositions] = await Promise.all([
+    lireMesAvis(livrees),
+    lirePhotosLivraison(livrees),
+    lireCompositionsSemaines(commandes.map((c) => lundiDeLaSemaine(c.date_livraison))),
+  ]);
 
   return (
     <>
@@ -42,7 +46,7 @@ export default async function PageMesCommandes() {
                   </Pastille>
                 </div>
                 {photos.has(c.id) && <PhotoLivraison lien={photos.get(c.id)!.lien} />}
-                <RecapCommande commande={c} />
+                <RecapCommande commande={c} contenus={compositions.get(lundiDeLaSemaine(c.date_livraison))} />
                 {c.statut === "livree" &&
                   (avis.has(c.id) ? (
                     <Link href={`/espace/avis/${c.id}`} className="block text-sm text-stone-600">
