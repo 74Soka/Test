@@ -57,19 +57,34 @@ export async function lireComposition(lundi: DateIso) {
   };
 }
 
-/** Recettes visibles par le client (passées et semaine affichée), la plus récente d'abord, avec le contenu des
- * paniers de chaque semaine pour repérer les ingrédients « dans le panier ». */
+/** Recettes visibles par le client (passées et semaine affichée), la plus récente d'abord, la salée avant la
+ * sucrée, avec les paniers de chaque semaine pour repérer les ingrédients « dans le panier ». */
 export async function lireRecettesClient() {
   const supabase = await clientSupabase();
   const recettes = verifier(
     await supabase
       .from("recettes")
-      .select("semaine, titre, infos, ingredients, etapes, astuce")
+      .select("semaine, sorte, titre, infos, ingredients, etapes, astuce")
       .order("semaine", { ascending: false })
-      .limit(200),
+      .order("sorte")
+      .limit(400),
   );
-  const compositions = await lireCompositionsSemaines(recettes.map((r) => r.semaine));
-  return recettes.map((r) => ({ ...r, contenus: Object.values(compositions.get(r.semaine) ?? {}) }));
+  const semaines = [...new Set(recettes.map((r) => r.semaine))];
+  const compositions = semaines.length
+    ? verifier(
+        await supabase
+          .from("compositions")
+          .select("semaine, contenu, article:articles(nom, prix_centimes)")
+          .in("semaine", semaines),
+      )
+    : [];
+  return recettes.map((r) => ({
+    ...r,
+    sorte: r.sorte === "sucree" ? ("sucree" as const) : ("salee" as const),
+    paniers: compositions
+      .filter((c) => c.semaine === r.semaine && c.article)
+      .map((c, i) => ({ id: String(i), nom: c.article!.nom, prix_centimes: c.article!.prix_centimes, contenu: c.contenu })),
+  }));
 }
 export type RecetteClient = Awaited<ReturnType<typeof lireRecettesClient>>[number];
 

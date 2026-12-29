@@ -518,7 +518,7 @@ async function demarrer() {
           await pool.query(
             `insert into public.recettes (semaine, titre, infos, ingredients, etapes)
              values ((date_trunc('week', now()) - make_interval(weeks => $1))::date, $2, $3, $4, $5)
-             on conflict (semaine) do nothing`,
+             on conflict (semaine, sorte) do nothing`,
             [semaines, titre, infos, ingredients, etapes],
           );
         }

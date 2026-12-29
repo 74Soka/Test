@@ -71,6 +71,9 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
           {publics?.recette && (
             <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
           )}
+          {publics?.recette_sucree && (
+            <RecetteSemaine recette={publics.recette_sucree} paniers={publics.paniers} supplements={publics.supplements} sorte="sucree" />
+          )}
           {situation.etat === "en_attente" && (
             <LienBouton href="/espace/bienvenue" variante="secondaire" className="w-full">
               Modifier mes informations
@@ -300,9 +303,14 @@ export default async function PageEspace({ searchParams }: PageProps<"/espace">)
           }
         />
         {publics && <ListeSupplements supplements={publics.supplements} />}
-        {publics?.recette && (
+        {(publics?.recette || publics?.recette_sucree) && (
           <div className="space-y-2">
-            <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
+            {publics.recette && (
+              <RecetteSemaine recette={publics.recette} paniers={publics.paniers} supplements={publics.supplements} />
+            )}
+            {publics.recette_sucree && (
+              <RecetteSemaine recette={publics.recette_sucree} paniers={publics.paniers} supplements={publics.supplements} sorte="sucree" />
+            )}
             <Link
               href="/espace/recettes"
               className="flex min-h-12 items-center justify-between rounded-2xl px-4 font-semibold text-marque-800 hover:bg-marque-50"

@@ -1004,6 +1004,7 @@ export type Database = {
           infos: string | null
           ingredients: string
           semaine: string
+          sorte: string
           titre: string
           updated_at: string
         }
@@ -1013,6 +1014,7 @@ export type Database = {
           infos?: string | null
           ingredients: string
           semaine: string
+          sorte?: string
           titre: string
           updated_at?: string
         }
@@ -1022,6 +1024,7 @@ export type Database = {
           infos?: string | null
           ingredients?: string
           semaine?: string
+          sorte?: string
           titre?: string
           updated_at?: string
         }

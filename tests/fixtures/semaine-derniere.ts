@@ -52,3 +52,24 @@ export const RECETTE = {
   ].join("\n"),
   astuce: "servez avec la salade du panier en accompagnement, et des clémentines en dessert.",
 };
+
+/** Recette sucrée : fruits du panier à 50 € (fraises, mandarines) et du panier à 30 € (pommes). */
+export const RECETTE_SUCREE = {
+  titre: "Crumble pommes et fraises, zeste de mandarine",
+  infos: "6 personnes · 45 min · Facile",
+  ingredients: [
+    "500 g de fraises",
+    "2 pommes",
+    "2 mandarines",
+    "100 g de farine",
+    "80 g de sucre",
+    "80 g de beurre froid",
+  ].join("\n"),
+  etapes: [
+    "Préchauffez le four à 180 °C.",
+    "Coupez les pommes en dés et les fraises en deux ; mettez-les dans un plat avec le zeste et le jus d'une mandarine.",
+    "Sablez du bout des doigts la farine, le sucre et le beurre, puis répartissez sur les fruits.",
+    "Enfournez 30 min, jusqu'à ce que le dessus soit doré. Servez tiède avec les quartiers de la seconde mandarine.",
+  ].join("\n"),
+  astuce: "une boule de glace vanille sur le crumble tiède, et c'est la fête.",
+};

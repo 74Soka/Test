@@ -20,13 +20,13 @@ export default async function PageComposition({ searchParams }: PageProps<"/regl
     typeof demandee === "string" && estDateIso(demandee) ? lundiDeLaSemaine(demandee) : parDefaut;
 
   const supabase = await clientSupabase();
-  const [articles, { data: lignes }, { data: precedentes }, { data: annonce }, { data: recette }, { data: programmee }] =
+  const [articles, { data: lignes }, { data: precedentes }, { data: annonce }, { data: recettes }, { data: programmee }] =
     await Promise.all([
     listerArticles({ actifsSeulement: true }),
     supabase.from("compositions").select("article_id, contenu").eq("semaine", semaine),
     supabase.from("compositions").select("article_id, contenu").eq("semaine", ajouterJours(semaine, -7)),
     supabase.from("annonces_composition").select("envoyee_le").eq("semaine", semaine).maybeSingle(),
-    supabase.from("recettes").select("titre, infos, ingredients, etapes, astuce").eq("semaine", semaine).maybeSingle(),
+    supabase.from("recettes").select("sorte, titre, infos, ingredients, etapes, astuce").eq("semaine", semaine),
     supabase.from("annonces_programmees").select("prevue_le").eq("semaine", semaine).maybeSingle(),
   ]);
   const paniers = articles.filter((a) => a.categorie === "panier");
@@ -64,23 +64,29 @@ export default async function PageComposition({ searchParams }: PageProps<"/regl
         annonceProgrammee={programmee?.prevue_le ?? null}
         annoncable={semaine >= lundiDeLaSemaine(ajd)}
       />
-      <div className="mt-8">
-        <FormulaireRecette
-          key={`recette-${semaine}`}
-          semaine={semaine}
-          initial={
-            recette
-              ? {
-                  titre: recette.titre,
-                  infos: recette.infos ?? "",
-                  ingredients: recette.ingredients,
-                  etapes: recette.etapes,
-                  astuce: recette.astuce ?? "",
-                }
-              : null
-          }
-        />
-      </div>
+      {(["salee", "sucree"] as const).map((sorte) => {
+        const recette = (recettes ?? []).find((r) => r.sorte === sorte);
+        return (
+          <div key={sorte} className="mt-8">
+            <FormulaireRecette
+              key={`recette-${sorte}-${semaine}`}
+              semaine={semaine}
+              sorte={sorte}
+              initial={
+                recette
+                  ? {
+                      titre: recette.titre,
+                      infos: recette.infos ?? "",
+                      ingredients: recette.ingredients,
+                      etapes: recette.etapes,
+                      astuce: recette.astuce ?? "",
+                    }
+                  : null
+              }
+            />
+          </div>
+        );
+      })}
     </>
   );
 }

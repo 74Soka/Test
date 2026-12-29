@@ -322,6 +322,14 @@ l'application.
   recettes précédentes repliées, recherche par ingrédient (`?q=`). Les clients lisent les recettes jusqu'à
   `prive.derniere_semaine_recette_visible()` (même semaine que la page publique), pas celles préparées à l'avance.
   « Mes commandes » : « Voir le contenu » sous chaque panier (composition de la semaine de la commande).
+- [x] **Recette sucrée** (`20261219000000_recette_sucree.sql`, appliquée) : `recettes.sorte` (salee | sucree), clé
+  (semaine, sorte). Deux formulaires dans Réglages → Composition ; `paniers_publics` renvoie `recette` et
+  `recette_sucree` ; affichées sur /paniers, l'accueil client, l'onglet Recettes et l'historique. Les ingrédients
+  présents seulement dans le grand panier portent « Dans le Panier 50 € ».
+  **Routine du propriétaire (demandée le 29 décembre 2026)** : chaque semaine, quand il envoie les paniers, écrire
+  la recette salée **et** une recette sucrée gourmande qui utilise des produits du panier à 50 € (fruits du
+  supplément 50 € : fraises, mandarines…). Première recette sucrée : semaine du 14 décembre (crumble poires,
+  fraises et noix).
 - [ ] **Tests dépendants de l'heure** : du vendredi après la clôture (12 h) au lundi, deux ou trois parcours échouent (aussi « les administrateurs sont prévenus… d'une commande en ligne » le dimanche)
   (`espace-client` « page publique… » et `notifications` « …prochain ») car les commandes passent à la semaine
   suivante. À rendre indépendants de l'heure (horloge simulée côté serveur).

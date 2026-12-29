@@ -5,11 +5,20 @@ import { enregistrerRecette, type DonneesRecette } from "../actions-boutique";
 import { Bouton, Carte, Champ, MessageErreur, TitreSection, ZoneTexte } from "@/components/ui";
 import type { Resultat } from "@/lib/erreurs";
 
-type Recette = Omit<DonneesRecette, "semaine">;
+type Recette = Omit<DonneesRecette, "semaine" | "sorte">;
 const VIDE: Recette = { titre: "", infos: "", ingredients: "", etapes: "", astuce: "" };
 
 /** Recette de la semaine, affichée sur la page publique /paniers. */
-export function FormulaireRecette({ semaine, initial }: { semaine: string; initial: Recette | null }) {
+export function FormulaireRecette({
+  semaine,
+  initial,
+  sorte = "salee",
+}: {
+  semaine: string;
+  initial: Recette | null;
+  sorte?: "salee" | "sucree";
+}) {
+  const sucree = sorte === "sucree";
   const [recette, setRecette] = useState<Recette>(initial ?? VIDE);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -22,21 +31,25 @@ export function FormulaireRecette({ semaine, initial }: { semaine: string; initi
   return (
     <form
       className="space-y-4"
+      aria-label={sucree ? "Recette sucrée de la semaine" : "Recette salée de la semaine"}
       onSubmit={(e) => {
         e.preventDefault();
-        demarrer(async () => setResultat(await enregistrerRecette({ semaine, ...recette })));
+        demarrer(async () => setResultat(await enregistrerRecette({ semaine, sorte, ...recette })));
       }}
     >
       <Carte className="space-y-3">
-        <TitreSection>Recette de la semaine</TitreSection>
+        <TitreSection>{sucree ? "🍰 Recette sucrée de la semaine" : "🍳 Recette salée de la semaine"}</TitreSection>
         <p className="-mt-2 text-sm text-stone-600">
-          Affichée sur la page publique des paniers. Les ingrédients du panier et des suppléments sont repérés tout
-          seuls.
+          {sucree
+            ? "Une recette gourmande avec des fruits du panier à 50 €. "
+            : "Affichée sur la page publique des paniers. "}
+          Les ingrédients du panier et des suppléments sont repérés tout seuls.
         </p>
         {resultat && !resultat.ok && <MessageErreur>{resultat.erreur}</MessageErreur>}
         <Champ
           label="Nom de la recette"
           name="titre"
+          id={`${sorte}-titre`}
           value={recette.titre}
           onChange={maj("titre")}
           maxLength={200}
@@ -46,6 +59,7 @@ export function FormulaireRecette({ semaine, initial }: { semaine: string; initi
         <Champ
           label="Infos (facultatif)"
           name="infos"
+          id={`${sorte}-infos`}
           value={recette.infos}
           onChange={maj("infos")}
           maxLength={200}
@@ -54,6 +68,7 @@ export function FormulaireRecette({ semaine, initial }: { semaine: string; initi
         <ZoneTexte
           label="Ingrédients"
           name="ingredients"
+          id={`${sorte}-ingredients`}
           rows={6}
           value={recette.ingredients}
           onChange={maj("ingredients")}
@@ -65,6 +80,7 @@ export function FormulaireRecette({ semaine, initial }: { semaine: string; initi
         <ZoneTexte
           label="Préparation"
           name="etapes"
+          id={`${sorte}-etapes`}
           rows={8}
           value={recette.etapes}
           onChange={maj("etapes")}
@@ -75,6 +91,7 @@ export function FormulaireRecette({ semaine, initial }: { semaine: string; initi
         <ZoneTexte
           label="Astuce (facultatif)"
           name="astuce"
+          id={`${sorte}-astuce`}
           rows={2}
           value={recette.astuce}
           onChange={maj("astuce")}

@@ -78,6 +78,7 @@ export async function enregistrerComposition(donnees: z.input<typeof schemaCompo
 }
 
 const schemaRecette = z.object({
+  sorte: z.enum(["salee", "sucree"]).default("salee"),
   semaine: z.string().refine((d) => estDateIso(d) && jourSemaine(d) === 1, "Semaine invalide."),
   titre: z.string().trim().max(200, "200 caractères au plus."),
   infos: z.string().trim().max(200, "200 caractères au plus."),
@@ -88,18 +89,18 @@ const schemaRecette = z.object({
 
 export type DonneesRecette = z.input<typeof schemaRecette>;
 
-/** Recette de la semaine (page publique /paniers). Titre vide = recette retirée. */
+/** Recette de la semaine, salée ou sucrée (page publique, espace client). Titre vide = recette retirée. */
 export async function enregistrerRecette(donnees: DonneesRecette): Promise<Resultat> {
   await exigerAdmin();
   const saisie = schemaRecette.safeParse(donnees);
   if (!saisie.success) {
     return { ok: false, erreur: "Vérifiez les champs signalés.", champs: erreursParChamp(saisie.error.issues) };
   }
-  const { semaine, titre, infos, ingredients, etapes, astuce } = saisie.data;
+  const { sorte, semaine, titre, infos, ingredients, etapes, astuce } = saisie.data;
   const supabase = await clientSupabase();
 
   if (!titre && !ingredients && !etapes) {
-    const { error } = await supabase.from("recettes").delete().eq("semaine", semaine);
+    const { error } = await supabase.from("recettes").delete().eq("semaine", semaine).eq("sorte", sorte);
     if (error) return { ok: false, erreur: messageErreur(error) };
   } else {
     const champs: Record<string, string> = {};
@@ -110,8 +111,8 @@ export async function enregistrerRecette(donnees: DonneesRecette): Promise<Resul
     const { error } = await supabase
       .from("recettes")
       .upsert(
-        { semaine, titre, infos: infos || null, ingredients, etapes, astuce: astuce || null },
-        { onConflict: "semaine" },
+        { semaine, sorte, titre, infos: infos || null, ingredients, etapes, astuce: astuce || null },
+        { onConflict: "semaine,sorte" },
       );
     if (error) return { ok: false, erreur: messageErreur(error) };
   }

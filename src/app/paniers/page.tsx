@@ -145,6 +145,9 @@ export default async function PagePaniers() {
       <ListeSupplements supplements={d.supplements} />
 
       {d.recette && <RecetteSemaine recette={d.recette} paniers={d.paniers} supplements={d.supplements} />}
+      {d.recette_sucree && (
+        <RecetteSemaine recette={d.recette_sucree} paniers={d.paniers} supplements={d.supplements} sorte="sucree" />
+      )}
 
       {secteursAffiches.length > 0 && (
         <section className="flex flex-col gap-3 rounded-3xl bg-white p-5 ring-1 ring-marque-100">

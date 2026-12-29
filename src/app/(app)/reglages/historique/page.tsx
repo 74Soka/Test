@@ -33,7 +33,7 @@ export default async function PageHistorique() {
         .order("semaine", { ascending: false }),
       supabase
         .from("recettes")
-        .select("semaine, titre, infos, ingredients, etapes, astuce"),
+        .select("semaine, sorte, titre, infos, ingredients, etapes, astuce"),
     ]);
   if (e1) throw new Error(e1.message);
   if (e2) throw new Error(e2.message);
@@ -45,7 +45,8 @@ export default async function PageHistorique() {
       ...(recettes ?? []).map((r) => r.semaine),
     ]),
   ].sort((a, b) => b.localeCompare(a));
-  const recetteDe = new Map((recettes ?? []).map((r) => [r.semaine, r]));
+  const recetteDe = new Map((recettes ?? []).filter((r) => r.sorte !== "sucree").map((r) => [r.semaine, r]));
+  const sucreeDe = new Map((recettes ?? []).filter((r) => r.sorte === "sucree").map((r) => [r.semaine, r]));
   const enCours = lundiDeLaSemaine(aujourdhui());
   // La semaine en cours (ouverte) puis les précédentes ; les semaines à venir à part, en bas
   const passees = semaines.filter((s) => s <= enCours);
@@ -91,6 +92,7 @@ export default async function PageHistorique() {
                       }))
                       .sort((a, b) => a.ordre - b.ordre);
                     const recette = recetteDe.get(s) ?? null;
+                    const sucree = sucreeDe.get(s) ?? null;
                     return (
                       <li key={s}>
                         <Carte className="p-0">
@@ -106,6 +108,7 @@ export default async function PageHistorique() {
                                 <span className="block text-sm text-stone-600">
                                   {formaterSemaine(s).replace(/^Semaine /, "")}
                                   {recette ? ` · 🍳 ${recette.titre}` : ""}
+                                  {sucree ? ` · 🍰 ${sucree.titre}` : ""}
                                 </span>
                               </span>
                               <span className="flex items-center gap-2">
@@ -142,6 +145,7 @@ export default async function PageHistorique() {
                             </div>
                                 </div>
                               ))}
+                              {sucree && <RecetteSemaine recette={sucree} paniers={paniers} supplements={[]} sorte="sucree" />}
                               {recette ? (
                                 <RecetteSemaine
                                   recette={recette}

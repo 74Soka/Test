@@ -363,7 +363,7 @@ test("recette de la semaine : saisie avec le panier de la semaine dernière, pui
   page,
   browser,
 }) => {
-  const { PANIER_30, PANIER_50, RECETTE } = await import("../fixtures/semaine-derniere");
+  const { PANIER_30, PANIER_50, RECETTE, RECETTE_SUCREE } = await import("../fixtures/semaine-derniere");
   await connexion(page, ADMIN.email, ADMIN.motDePasse);
   await page.waitForURL("**/livraisons**");
   await page.goto("/reglages/composition");
@@ -375,15 +375,24 @@ test("recette de la semaine : saisie avec le panier de la semaine dernière, pui
   await page.getByRole("button", { name: "Enregistrer la composition" }).click();
   await expect(page.getByText("✓ Composition enregistrée")).toBeVisible();
 
-  await page.getByLabel("Nom de la recette").fill(RECETTE.titre);
-  await page.getByLabel("Infos (facultatif)").fill(RECETTE.infos);
-  await page.getByLabel("Ingrédients").fill(RECETTE.ingredients);
-  await page.getByLabel("Préparation").fill(RECETTE.etapes);
-  await page.getByLabel("Astuce (facultatif)").fill(RECETTE.astuce);
-  await page.getByRole("button", { name: "Enregistrer la recette" }).click();
-  await expect(page.getByText("✓ Recette enregistrée")).toBeVisible();
+  for (const [region, r] of [
+    ["Recette salée de la semaine", RECETTE],
+    ["Recette sucrée de la semaine", RECETTE_SUCREE],
+  ] as const) {
+    const formulaire = page.getByRole("form", { name: region });
+    await formulaire.getByLabel("Nom de la recette").fill(r.titre);
+    await formulaire.getByLabel("Infos (facultatif)").fill(r.infos);
+    await formulaire.getByLabel("Ingrédients").fill(r.ingredients);
+    await formulaire.getByLabel("Préparation").fill(r.etapes);
+    await formulaire.getByLabel("Astuce (facultatif)").fill(r.astuce);
+    await formulaire.getByRole("button", { name: "Enregistrer la recette" }).click();
+    await expect(page.getByText("✓ Recette enregistrée").first()).toBeVisible();
+  }
   await page.reload();
-  await expect(page.getByLabel("Nom de la recette")).toHaveValue(RECETTE.titre);
+  await expect(page.getByRole("form", { name: "Recette salée de la semaine" }).getByLabel("Nom de la recette")).toHaveValue(RECETTE.titre);
+  await expect(page.getByRole("form", { name: "Recette sucrée de la semaine" }).getByLabel("Nom de la recette")).toHaveValue(
+    RECETTE_SUCREE.titre,
+  );
 
   // Historique (administrateur) : la semaine, numérotée, avec ses paniers et sa recette
   await page.goto("/reglages");
@@ -397,12 +406,18 @@ test("recette de la semaine : saisie avec le panier de la semaine dernière, pui
   // Un visiteur sans compte (lien du SMS)
   const visiteur = await (await browser.newContext({ ...test.info().project.use })).newPage();
   await visiteur.goto("/paniers");
-  const recette = visiteur.getByRole("region", { name: "Recette de la semaine" });
+  const recette = visiteur.getByRole("region", { name: "Recette salée de la semaine" });
   await expect(recette.getByRole("heading", { name: RECETTE.titre })).toBeVisible();
   await expect(recette.getByText("35 min", { exact: true })).toBeVisible();
   await expect(recette.getByText("Dans le panier")).toHaveCount(5);
   await expect(recette.getByText("En supplément")).toHaveCount(1);
   await expect(recette.getByText(/^Creusez 4 petits nids/)).toBeVisible();
+  // Recette sucrée : les fraises et les mandarines viennent du panier à 50 €, les pommes du panier à 30 €
+  const sucree = visiteur.getByRole("region", { name: "Recette sucrée de la semaine" });
+  await expect(sucree.getByRole("heading", { name: RECETTE_SUCREE.titre })).toBeVisible();
+  await expect(sucree.getByText("Dans le Panier 50 €")).toHaveCount(2);
+  await expect(sucree.getByText("Dans le panier", { exact: true })).toHaveCount(1);
+  await capture(sucree, "4b-page-paniers-recette-sucree");
   // Ordre : paniers, puis suppléments, puis recette
   const hauteur = async (l: ReturnType<typeof visiteur.getByRole>) => (await l.boundingBox())!.y;
   const yPanier = await hauteur(visiteur.getByRole("article").last());
@@ -421,7 +436,7 @@ test("recette de la semaine : saisie avec le panier de la semaine dernière, pui
   const nuit = await (await browser.newContext({ ...test.info().project.use, colorScheme: "dark" })).newPage();
   const fond = () => nuit.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await nuit.goto("/paniers");
-  await expect(nuit.getByRole("region", { name: "Recette de la semaine" })).toBeVisible();
+  await expect(nuit.getByRole("region", { name: "Recette salée de la semaine" })).toBeVisible();
   expect(await fond()).toBe("rgb(21, 16, 29)");
   if (process.env.CAPTURES) await nuit.screenshot({ path: `${process.env.CAPTURES}/14-page-paniers-sombre.png`, fullPage: true });
   await nuit.goto("/connexion");
@@ -434,12 +449,14 @@ test("recette de la semaine : saisie avec le panier de la semaine dernière, pui
   await page.waitForURL("**/connexion");
   await connexion(page, "emma.dubois@example.org", "panier-emma-2026");
   await page.waitForURL("**/espace");
-  await expect(page.getByRole("region", { name: "Recette de la semaine" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recette salée de la semaine" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recette sucrée de la semaine" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Dans les paniers" })).toContainText("500 g clémentines");
   // En-tête fixe retiré pour la capture (il recouvrirait le haut de la recette)
   await page.addStyleTag({ content: "header { position: static !important; } nav { display: none !important; }" });
   await capture(page.getByRole("region", { name: "Dans les paniers" }), "5a-espace-client-paniers");
-  await capture(page.getByRole("region", { name: "Recette de la semaine" }), "5b-espace-client-recette");
+  await capture(page.getByRole("region", { name: "Recette salée de la semaine" }), "5b-espace-client-recette");
+  await capture(page.getByRole("region", { name: "Recette sucrée de la semaine" }), "5c-espace-client-recette-sucree");
 });
 
 test("téléphone où le script ne tourne pas : l'inscription part quand même, adresse retrouvée par le serveur", async ({

@@ -11,6 +11,18 @@ import { clientSupabase } from "@/lib/supabase/serveur";
 export const TELEPHONE_COMMANDES = { affiche: "06 25 50 24 87", international: "+33625502487" };
 export const INSTAGRAM = { compte: "@fraisetfrancais", url: "https://www.instagram.com/fraisetfrancais/" };
 
+const schemaRecette = z
+  .object({
+    titre: z.string(),
+    infos: z.string().nullable(),
+    ingredients: z.string(),
+    etapes: z.string(),
+    astuce: z.string().nullable(),
+  })
+  .nullable()
+  .optional()
+  .transform((r) => r ?? null);
+
 const schema = z.object({
   semaine: z.string().nullable(),
   paniers: z.array(
@@ -39,17 +51,8 @@ const schema = z.object({
   cloture_heure: z.string().nullable(),
   message: z.string().nullable(),
   parrainage_debut: z.string().nullable(),
-  recette: z
-    .object({
-      titre: z.string(),
-      infos: z.string().nullable(),
-      ingredients: z.string(),
-      etapes: z.string(),
-      astuce: z.string().nullable(),
-    })
-    .nullable()
-    .optional()
-    .transform((r) => r ?? null),
+  recette: schemaRecette,
+  recette_sucree: schemaRecette,
 });
 export type PaniersPublics = z.infer<typeof schema>;
 

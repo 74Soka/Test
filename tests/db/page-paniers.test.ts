@@ -41,10 +41,20 @@ describe("recette de la semaine", () => {
        select s::date, 'Poêlée paysanne', '4 personnes', '3 poireaux', 'Émincez les poireaux.'
        from generate_series(date_trunc('week', current_date) - interval '7 days',
                             date_trunc('week', current_date) + interval '21 days', interval '7 days') s
-       on conflict (semaine) do nothing`,
+       on conflict (semaine, sorte) do nothing`,
     );
-    const d = await sansCompte(async (c) => (await c.query("select public.paniers_publics() as d")).rows[0].d);
+    let d = await sansCompte(async (c) => (await c.query("select public.paniers_publics() as d")).rows[0].d);
     expect(d.recette).toEqual(expect.objectContaining({ titre: "Poêlée paysanne", ingredients: "3 poireaux" }));
+    expect(d.recette_sucree).toBeNull();
+    // Recette sucrée de la même semaine, à côté de la salée
+    await base.client.query(
+      `insert into public.recettes (semaine, sorte, titre, ingredients, etapes)
+       select semaine, 'sucree', 'Crumble aux fraises', '500 g de fraises', 'Enfournez.' from public.recettes
+       on conflict (semaine, sorte) do nothing`,
+    );
+    d = await sansCompte(async (c) => (await c.query("select public.paniers_publics() as d")).rows[0].d);
+    expect(d.recette.titre).toBe("Poêlée paysanne");
+    expect(d.recette_sucree).toEqual(expect.objectContaining({ titre: "Crumble aux fraises" }));
     await expect(sansCompte((c) => c.query("select * from public.recettes"))).rejects.toThrow(/permission/);
   });
 });

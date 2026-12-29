@@ -9,18 +9,42 @@ export function RecetteSemaine({
   recette,
   paniers,
   supplements,
+  sorte = "salee",
+  surtitre,
 }: {
   recette: NonNullable<PaniersPublics["recette"]>;
   paniers: PaniersPublics["paniers"];
   supplements: PaniersPublics["supplements"];
+  /** sucree : recette gourmande sucrée (panier à 50 €) */
+  sorte?: "salee" | "sucree";
+  /** Remplace « Recette salée / sucrée de la semaine » (historique) */
+  surtitre?: string;
 }) {
-  const produitsPanier = paniers.flatMap((p) => lignesComposition(p.contenu));
+  // Du plus petit panier au plus grand : un ingrédient du petit panier est « dans le panier », un produit
+  // présent seulement dans un plus grand porte le nom de ce panier (« Dans le Panier 50 € »)
+  const parPrix = [...paniers].sort((a, b) => a.prix_centimes - b.prix_centimes);
   const nomsSupplements = supplements.map((s) => s.nom);
+  const provenance = (ingredient: string): string | null => {
+    for (const [i, p] of parPrix.entries()) {
+      if (provenanceIngredient(ingredient, lignesComposition(p.contenu), []) === "panier") {
+        return i === 0 || !p.nom ? "Dans le panier" : `Dans le ${p.nom}`;
+      }
+    }
+    return provenanceIngredient(ingredient, [], nomsSupplements) ? "En supplément" : null;
+  };
   const infos = pastillesInfos(recette.infos);
+  const sucree = sorte === "sucree";
+  const libelle = sucree ? "Recette sucrée de la semaine" : "Recette salée de la semaine";
   return (
-    <section aria-label="Recette de la semaine" className="flex flex-col gap-4 rounded-3xl bg-white p-5 ring-1 ring-marque-100">
+    <section
+      aria-label={surtitre ?? libelle}
+      className={`flex flex-col gap-4 rounded-3xl p-5 ring-1 ${sucree ? "bg-peche-50 ring-peche-600/20" : "bg-white ring-marque-100"}`}
+    >
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-extrabold tracking-widest text-peche-600 uppercase">Recette de la semaine</p>
+        <p className="text-xs font-extrabold tracking-widest text-peche-600 uppercase">
+          {sucree ? "🍰 " : "🍳 "}
+          {surtitre ?? libelle}
+        </p>
         <h2 className="font-titre text-2xl leading-tight text-balance text-marque-800">{recette.titre}</h2>
         {infos.length > 0 && (
           <ul className="flex flex-wrap gap-2">
@@ -37,13 +61,13 @@ export function RecetteSemaine({
           <h3 className="mb-1 text-sm font-extrabold tracking-wider text-stone-600 uppercase">Ingrédients</h3>
           <ul className="divide-y divide-dashed divide-marque-100">
             {lignesComposition(recette.ingredients).map((l, i) => {
-              const provenance = provenanceIngredient(l, produitsPanier, nomsSupplements);
+              const origine = provenance(l);
               return (
                 <li key={i} className="flex justify-between gap-3 py-1.5">
                   <span>{l}</span>
-                  {provenance && (
-                    <span className="shrink-0 self-center text-xs font-extrabold tracking-wide text-feuille-700 uppercase">
-                      {provenance === "panier" ? "Dans le panier" : "En supplément"}
+                  {origine && (
+                    <span className="shrink-0 self-center text-right text-xs font-extrabold tracking-wide text-feuille-700 uppercase">
+                      {origine}
                     </span>
                   )}
                 </li>
